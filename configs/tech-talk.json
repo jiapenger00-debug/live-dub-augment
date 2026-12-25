@@ -7,7 +7,7 @@
  "names": [],
  "mt_target_cps": 5.0,
  "mt_compact_at": 10000,
- "speaker_threshold": 0.45,
+ "speaker_threshold": 0.25,
  "duck_db": -15,
  "tag": "AI 翻译配音",
  "glossary": {

@@ -370,7 +370,7 @@ def main():
     print("dubbing service", "up" if dubber.ok else "not reachable: subtitles only", flush=True)
     ring = AudioRing(a.buf)
     threading.Thread(target=ring.run, daemon=True).start()
-    spk = Speakers(float(cfg.get("speaker_threshold", 0.45)))
+    spk = Speakers(float(cfg.get("speaker_threshold", 0.25)))
     units, zh = [], []           # emitted units and their translations (context for the next ones)
     pending, pending_since = [], None
     commit = None
