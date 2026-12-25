@@ -178,7 +178,8 @@ class Dubber:
             if left >= 2.0:
                 t = time.time()
                 try:
-                    r = post(f"{DUB_URL}/synthesize", req, timeout=min(25.0, left - 0.5))
+                    # a small model on a busy GPU can take a while; the dub service's own --timeout is 90 s in settings
+                    r = post(f"{DUB_URL}/synthesize", req, timeout=min(90.0, left - 0.5))
                     rec.update(dub="late" if time.time() > deadline else "ok", tts_s=round(time.time() - t, 3),
                                natural_s=r.get("natural_s"), factor=r.get("factor"), clamped=r.get("clamped"),
                                audio_s=r.get("audio_s"), target_s=req["target_s"])
@@ -393,7 +394,15 @@ def main():
             coverage = merged
         tmp = progress_path.with_suffix(".tmp")
         tmp.write_text(json.dumps({"ranges": coverage, "position": end, "done": done}), encoding="utf-8")
-        tmp.replace(progress_path)
+        # Windows: a reader (the backend's /api/status) can hold progress.json open at this instant; retry briefly
+        for attempt in range(5):
+            try:
+                tmp.replace(progress_path)
+                break
+            except PermissionError:
+                if attempt == 4:
+                    raise
+                time.sleep(0.05)
 
     def arrival(pt):
         return None if not anchor else anchor["T0"] + (pt - anchor["p0"])
