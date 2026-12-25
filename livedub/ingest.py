@@ -328,6 +328,9 @@ def main():
         elif url.startswith("http"):
             cmd = base + ["-reconnect", "1", "-reconnect_streamed", "1", "-reconnect_delay_max", "5",
                           "-rw_timeout", "15000000"]
+            px = settings.proxy_url()   # ffmpeg ignores Windows' system proxy, unlike yt-dlp/urllib
+            if px:
+                cmd += ["-http_proxy", px]
         else:
             cmd = list(base)
         if a.re or (url.startswith("http") and not is_live and not a.ahead):

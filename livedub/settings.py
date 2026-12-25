@@ -177,6 +177,33 @@ def path(p: str | os.PathLike) -> Path:
     return p if p.is_absolute() else ROOT / p
 
 
+def proxy_url() -> str | None:
+    """The HTTP proxy this machine uses: the environment first, then Windows' Internet Settings.
+
+    urllib (and so yt-dlp) reads the Windows setting by itself; ffmpeg does not, so a direct ffmpeg read
+    of a proxied site fails (e.g. googlevideo on a blocked network)."""
+    for k in ("HTTPS_PROXY", "HTTP_PROXY", "https_proxy", "http_proxy"):
+        v = os.environ.get(k)
+        if v:
+            return v
+    if WINDOWS:
+        try:
+            import winreg
+            with winreg.OpenKey(winreg.HKEY_CURRENT_USER,
+                                r"Software\Microsoft\Windows\CurrentVersion\Internet Settings") as k:
+                if winreg.QueryValueEx(k, "ProxyEnable")[0]:
+                    srv = str(winreg.QueryValueEx(k, "ProxyServer")[0])
+                    for part in srv.split(";"):      # "http=host:port;https=host:port" or just "host:port"
+                        proto, _, host = part.partition("=")
+                        if proto in ("https", "http") and host:
+                            srv = host
+                            break
+                    return srv if "://" in srv else "http://" + srv
+        except OSError:
+            pass
+    return None
+
+
 def asr_dir() -> Path:
     """Where the native ASR model is: asr.onnx_dir, or parakeet-onnx/ in the download folder."""
     d = get()["asr"]["onnx_dir"]
