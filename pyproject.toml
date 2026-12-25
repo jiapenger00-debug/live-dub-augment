@@ -15,7 +15,7 @@ dependencies = [
     "soundfile>=0.14.0",
     "streamlink>=7.0",
     "uvicorn>=0.54.0",
-    "yt-dlp[default]>=2025.11.12",
+    "yt-dlp[default]>=2026.11.23",
 ]
 
 [[tool.uv.index]]
