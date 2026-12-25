@@ -8,6 +8,10 @@
 
 字幕、配音与画面逐句对齐 · 直播与点播均可使用
 
+> 本仓库是 [h5box/live-dub](https://github.com/h5box/live-dub)（声影同传）的增强版，在其 MIT 协议代码基础上修改而来。
+> 本版增加：VoxCPM-0.5B 配音（6 GB 显存可跑）、批量出片命令行、识别漏句修复等，详见 `git log` 与 `docs/dev/`。
+
+
 [![Release](https://img.shields.io/github/v/release/h5box/live-dub?include_prereleases&label=release&color=246FD1)](https://github.com/h5box/live-dub/releases)
 [![License](https://img.shields.io/badge/license-MIT-246FD1)](LICENSE)
 ![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux-lightgrey)
@@ -146,8 +150,8 @@ uv run python -m livedub.doctor
 3. 克隆代码并安装 Python 依赖：
 
    ```powershell
-   git clone https://github.com/h5box/live-dub.git
-   cd live-dub
+   git clone https://github.com/jiapenger00-debug/live-dub-augment.git
+   cd live-dub-augment
    uv sync
    ```
 
@@ -175,7 +179,7 @@ uv run python -m livedub.doctor
 ```bash
 sudo apt install git ffmpeg curl                  # 另需 Node.js（构建界面）；观看 YouTube 还需 Deno 或 Node.js
 curl -LsSf https://astral.sh/uv/install.sh | sh
-git clone https://github.com/h5box/live-dub.git && cd live-dub
+git clone https://github.com/jiapenger00-debug/live-dub-augment.git && cd live-dub-augment
 uv sync
 bash scripts/linux/setup_asr.sh                   # 识别（必需）
 uv run python -m livedub.install model:index-9b   # 本地翻译（也可改用线上翻译）
@@ -273,8 +277,9 @@ uv run python -m livedub.batch <输出目录> <视频或目录> [视频或目录
 
 | 环节 | 项目 |
 | --- | --- |
+| 上游 | [h5box/live-dub](https://github.com/h5box/live-dub)（声影同传，MIT）——本仓库的修改基于它 |
 | 识别 | [NVIDIA NeMo](https://github.com/NVIDIA/NeMo)（Parakeet、TitaNet）、[sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) |
 | 翻译 | [Index-Translate](https://huggingface.co/IndexTeam/Index-Translate-9B)、[llama.cpp](https://github.com/ggml-org/llama.cpp) |
-| 配音 | [IndexTTS](https://github.com/index-tts/index-tts)、[vLLM-Omni](https://github.com/vllm-project/vllm-omni) |
+| 配音 | [IndexTTS](https://github.com/index-tts/index-tts)、[vLLM-Omni](https://github.com/vllm-project/vllm-omni)、[VoxCPM](https://github.com/OpenBMB/VoxCPM)（0.5B 后端） |
 | 媒体 | [FFmpeg](https://ffmpeg.org/)、[yt-dlp](https://github.com/yt-dlp/yt-dlp)、[streamlink](https://streamlink.github.io/)、[MediaMTX](https://github.com/bluenviron/mediamtx)、[hls.js](https://github.com/video-dev/hls.js) |
 | 界面 | [Tauri](https://tauri.app/)、[Vue](https://vuejs.org/) |
