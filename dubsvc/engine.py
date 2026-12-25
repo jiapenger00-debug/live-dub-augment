@@ -172,7 +172,7 @@ class DubEngine(IndexTTS2):
 
     # ---------- public ----------
     def synth(self, text, spk_ref, emo_ref=None, target_s=None, lang="zh", factor=None, trim=True,
-              trim_aware=True, emo_alpha=1.0, keep_ms=30):
+              trim_aware=True, emo_alpha=1.0, keep_ms=30, prompt_text=None):
         """One pass. Returns dict(wav=float32 np @ SR, natural_s, factor, clamped, ...timings).
         factor given -> used as-is (no target logic). target_s None -> natural speed.
         trim_aware: natural length for the factor excludes leading/trailing silent codes (target is speech span)."""

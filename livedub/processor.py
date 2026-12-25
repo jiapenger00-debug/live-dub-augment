@@ -241,6 +241,48 @@ def is_fragment(ws):
     return ws[-1]["e"] - ws[0]["s"] < 1.5 or len(ws) < 4 or not ws[-1]["w"].rstrip().endswith((".", "?", "!"))
 
 
+GAP_MIN = 1.5  # a hole longer than this between committed sentences gets a second ASR pass
+
+
+def _rms(a):
+    return float(np.sqrt(np.mean(np.asarray(a, np.float32) ** 2))) if len(a) else 0.0
+
+
+def recover_holes(x, commit, t1, done, clips, tag):
+    """Parakeet can drop a whole sentence depending on where the window starts (docs/dev/实测-漏句.md), and one
+    pass per window leaves that content lost for good. Re-run ASR on any gap between committed sentences that is
+    long enough to hold a sentence and really has speech in it; hidden silence and breath are skipped by the RMS
+    gate. Returns `done` with the recovered sentences spliced back in, sorted by start time."""
+    if len(done) < 2:
+        return done
+    speech = [_rms(x[max(0, int((s[0]["s"] - commit) * SR)):max(0, int((s[-1]["e"] - commit) * SR))]) for s in done]
+    floor = max(0.004, 0.25 * float(np.mean(speech))) if speech else 0.004
+    out = list(done)
+    for i, (a, b) in enumerate(zip(done, done[1:])):
+        h0, h1 = a[-1]["e"], b[0]["s"]
+        if h1 - h0 < GAP_MIN:
+            continue
+        seg = x[max(0, int((h0 - commit) * SR)):max(0, int((h1 - commit) * SR))]
+        if len(seg) < SR * 0.5 or _rms(seg) < floor:
+            continue
+        hwav = clips / f"hole_{tag}_{i:02d}.wav"
+        write_wav(hwav, seg, SR)
+        try:
+            r = post(f"{ASR_URL}/asr", {"wav": settings.asr_path(hwav)})
+        except Exception as ex:
+            print(f"hole rescan failed: {ex}", flush=True)
+            continue
+        finally:
+            hwav.unlink(missing_ok=True)
+        got = [{"w": w["w"], "s": h0 + w["s"], "e": h0 + w["e"]} for w in r["words"]]
+        sents, _ = split_sentences(got)
+        for s in sents:
+            if s[0]["s"] >= h0 - 0.3 and s[-1]["e"] <= h1 + 0.3 and s[-1]["e"] <= t1 - TAIL_GUARD:
+                out.append(s)
+    out.sort(key=lambda s: s[0]["s"])
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("buf"); ap.add_argument("events"); ap.add_argument("config")
@@ -412,10 +454,14 @@ def main():
             out_wav = clips / f"dub_{n:05d}.wav"
             req = {"id": f"unit-{n:05d}", "text": out, "lang": "zhen" if any("a" <= c.lower() <= "z" for c in out) else "zh",
                    "spk_ref": lpath(spk_ref), "emo_ref": lpath(emo_ref), "target_s": round(u["e"] - u["s"], 3),
-                   "out": lpath(out_wav)}
+                   "out": lpath(out_wav),
+                   # the 0.5B VoxCPM needs the transcript of the prompt clip; emo_ref is this line's own
+                   # English audio, so its ASR text (u["en"]) is that transcript. Any other ref has none.
+                   "prompt_text": u["en"] if emo_ref == emo else None}
             deadline = anchor["T0"] + delay + (u["s"] - anchor["p0"]) - 1.0  # playout polls events every 0.5 s
             if is_vod:
-                deadline = time.time() + 120
+                # 点播没有直播那种实时截止，慢一点的配音（如 6 GB 卡上的 0.5B 模型）也要等到
+                deadline = time.time() + float(cfg.get("dub_deadline_s", 600))
             dubber.submit(deadline, req, dict(ev, gain=round(gain, 3)), str(out_wav.resolve()).replace("\\", "/"))
         rec = {"pt0": ev["pt0"], "pt1": ev["pt1"], "spk": u["spk"], "committed": round(sent_group[-1]["committed"], 3),
                "mt_s": round(now - t, 3), "written": round(now, 3)}
@@ -497,6 +543,7 @@ def main():
                     break
             else:
                 continue
+        done = recover_holes(x, commit, t1, done, clips, f"{win_no:05d}")
         spans = [[s[0]["s"] - commit, s[-1]["e"] - commit] for s in done]
         embs = post(f"{ASR_URL}/embed", {"wav": settings.asr_path(wav), "spans": spans})["emb"]
         now = time.time()

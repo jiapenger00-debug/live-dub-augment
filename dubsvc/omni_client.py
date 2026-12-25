@@ -55,7 +55,7 @@ class OmniBackend:
         except Exception:
             return None
 
-    def synth(self, text, spk_ref, emo_ref=None, target_s=None, lang="zh", keep_ms=30, trim=True):
+    def synth(self, text, spk_ref, emo_ref=None, target_s=None, lang="zh", keep_ms=30, trim=True, prompt_text=None):
         extra = {"lang": lang}
         if emo_ref:
             extra["emo_audio"] = self._data_url(emo_ref)

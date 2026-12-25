@@ -25,18 +25,47 @@ def stretch(x, factor):
     return np.ascontiguousarray(w.data[0], dtype=np.float32)
 
 
+def _patch_torchaudio_load():
+    """torchaudio 2.11 decodes through torchcodec, whose binary here wants libnvrtc.so.13 (a CUDA 13 build)
+    while torch is cu129. Read the prompt wav with soundfile instead; resample is plain torch."""
+    import torchaudio
+    try:
+        from torchcodec.decoders import AudioDecoder  # noqa: F401
+        return
+    except Exception:
+        pass
+    import numpy as np
+    import soundfile as sf
+    import torch
+
+    def load(path, *a, **k):
+        x, sr = sf.read(str(path), dtype="float32", always_2d=True)
+        return torch.from_numpy(np.ascontiguousarray(x.T)), sr
+
+    torchaudio.load = load
+
+
 class VoxCPMBackend:
     def __init__(self, model_dir, steps=10, cfg=2.0, normalize=True, optimize=True):
         from voxcpm import VoxCPM
+        _patch_torchaudio_load()
         self.m = VoxCPM(voxcpm_model_path=str(Path(model_dir).expanduser()), enable_denoiser=False, optimize=optimize)
         self.sr = int(getattr(self.m.tts_model, "sample_rate", 48000))
+        # VoxCPM2 clones from a reference clip alone; the 0.5B model wants a prompt clip plus its transcript
+        self.v2 = "VoxCPM2" in type(self.m.tts_model).__name__
         self.steps, self.cfg, self.normalize = steps, cfg, normalize
 
-    def synth(self, text, spk_ref, emo_ref=None, target_s=None, lang="zh", keep_ms=30):
+    def synth(self, text, spk_ref, emo_ref=None, target_s=None, lang="zh", keep_ms=30, prompt_text=None):
         t0 = time.time()
-        x = self.m.generate(text=text, reference_wav_path=str(spk_ref), cfg_value=self.cfg,
-                            inference_timesteps=self.steps, normalize=self.normalize, denoise=False,
-                            retry_badcase=True, retry_badcase_max_times=2)
+        kw = dict(text=text, cfg_value=self.cfg, inference_timesteps=self.steps, normalize=self.normalize,
+                  denoise=False, retry_badcase=True, retry_badcase_max_times=2)
+        if self.v2:
+            kw["reference_wav_path"] = str(spk_ref)
+        elif prompt_text:
+            # 0.5B: emo_ref is this line's original English clip and prompt_text its own transcript
+            kw["prompt_wav_path"] = str(emo_ref or spk_ref)
+            kw["prompt_text"] = prompt_text
+        x = self.m.generate(**kw)
         gen_s = time.time() - t0
         x = np.asarray(x, dtype=np.float32).reshape(-1)
         raw_s = len(x) / self.sr

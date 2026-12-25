@@ -104,7 +104,7 @@ def load(a):
             vram = (used - base) if (used is not None and base is not None) else None
             impl = (f"voxcpm {version('voxcpm')} steps={a.vox_steps} cfg={a.vox_cfg}"
                     f"{' compiled' if a.vox_compile else ''}, wsola stretch")
-            model = "VoxCPM2"
+            model = "VoxCPM2" if be.v2 else "VoxCPM-0.5B"
         else:
             import torch
             from dubsvc.engine import DubEngine
@@ -140,7 +140,8 @@ def worker():
             eng = STATE["engine"]
             text = r["text"]
             lang = r.get("lang") or ("zhen" if re.search(r"[A-Za-z]", text) else "zh")
-            o = eng.synth(text, r["spk_ref"], r.get("emo_ref"), target_s=r.get("target_s"), lang=lang)
+            o = eng.synth(text, r["spk_ref"], r.get("emo_ref"), target_s=r.get("target_s"), lang=lang,
+                          prompt_text=r.get("prompt_text"))
             out = Path(r["out"])
             out.parent.mkdir(parents=True, exist_ok=True)
             sf.write(str(out), o["wav"], o["sr"], subtype="PCM_16")
