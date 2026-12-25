@@ -33,6 +33,7 @@ import numpy as np
 
 from . import mt, settings
 from .playout import ChunkReader
+from .subs import load_subtitle
 
 SR, SR_HI = 16000, 24000
 STEP, WINDOW, TAIL_GUARD, MIN_WINDOW = 2.0, 30.0, 1.0, 3.0
@@ -408,11 +409,15 @@ def main():
         return None if not anchor else anchor["T0"] + (pt - anchor["p0"])
 
     def emit(sent_group, tail_text):
-        nonlocal unit_no
-        """Translate one unit and append its event."""
+        """Translate one unit built from ASR words and append its event."""
         words = [w for s in sent_group for w in s["words"]]
-        u = {"s": words[0]["s"], "e": words[-1]["e"], "en": mt.fix_names(" ".join(w["w"] for w in words)),
-             "spk": sent_group[0]["spk"]}
+        emit_unit({"s": words[0]["s"], "e": words[-1]["e"],
+                   "en": mt.fix_names(" ".join(w["w"] for w in words)),
+                   "spk": sent_group[0]["spk"]}, tail_text, sent_group[-1]["committed"])
+
+    def emit_unit(u, tail_text, committed=None):
+        nonlocal unit_no
+        """Translate one unit (from ASR words or a subtitle cue) and append its event."""
         seq = units + [u] + ([{"s": u["e"], "e": u["e"] + 3, "en": tail_text}] if tail_text else [])
         t = time.time()
         budget = max(mt.MIN_BUDGET, int((u["e"] - u["s"]) * mt.CPS))
@@ -472,7 +477,7 @@ def main():
                 # 点播没有直播那种实时截止，慢一点的配音（如 6 GB 卡上的 0.5B 模型）也要等到
                 deadline = time.time() + float(cfg.get("dub_deadline_s", 600))
             dubber.submit(deadline, req, dict(ev, gain=round(gain, 3)), str(out_wav.resolve()).replace("\\", "/"))
-        rec = {"pt0": ev["pt0"], "pt1": ev["pt1"], "spk": u["spk"], "committed": round(sent_group[-1]["committed"], 3),
+        rec = {"pt0": ev["pt0"], "pt1": ev["pt1"], "spk": u["spk"], "committed": round(committed or time.time(), 3),
                "mt_s": round(now - t, 3), "written": round(now, 3)}
         if anchor:
             rec["lag_s"] = round(now - arrival(u["e"]), 3)                       # end of speech -> event written
@@ -480,6 +485,41 @@ def main():
         log_rec(rec)
         print(f"[{time.strftime('%H:%M:%S')}] spk{u['spk']} {u['s']:.1f}-{u['e']:.1f} lag {rec.get('lag_s')} "
               f"slack {rec.get('slack_s')} | {out}", flush=True)
+
+    if cfg.get("subtitle"):
+        cues = load_subtitle(settings.path(cfg["subtitle"]))
+        print(f"subtitles: {len(cues)} cues from {cfg['subtitle']}", flush=True)
+        for _ in range(600):                       # ingest writes the anchor with the first chunk
+            if anchor_path.exists():
+                break
+            time.sleep(0.1)
+        if anchor_path.exists():
+            anchor = json.loads(anchor_path.read_text(encoding="utf-8"))
+        is_vod = bool(cfg.get("ahead", False))
+        range_start = 0.0
+        for i, cue in enumerate(cues):
+            while not ring.done and (ring.latest is None or ring.latest < cue["e"] + 0.05):
+                time.sleep(0.1)
+            x = ring.get(cue["s"], cue["e"])
+            wav = clips / f"cue_{i:05d}.wav"
+            write_wav(wav, x, SR)
+            try:
+                emb = post(f"{ASR_URL}/embed", {"wav": settings.asr_path(wav),
+                                                "spans": [[0.0, len(x) / SR]]})["emb"][0]
+            except Exception as ex:
+                print(f"cue {i} embed failed: {ex}", flush=True)
+                emb = None
+            finally:
+                wav.unlink(missing_ok=True)
+            sp = spk.assign(emb, cue["e"] - cue["s"]) if emb is not None else 0
+            tail = cues[i + 1]["text"] if i + 1 < len(cues) else ""
+            emit_unit({"s": cue["s"], "e": cue["e"], "en": mt.fix_names(cue["text"]), "spk": sp},
+                      tail, time.time())
+            save_progress(cue["e"])
+        if cues:
+            save_progress(cues[-1]["e"], done=True)
+        while True:
+            time.sleep(1)
 
     while True:
         time.sleep(0.05 if is_vod else STEP)

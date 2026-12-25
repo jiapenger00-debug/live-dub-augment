@@ -3,7 +3,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 # set by the backend for each session from the start form, not written in a preset
-SESSION_ONLY = {"ahead", "obs", "dub", "cookies_from_browser"}
+SESSION_ONLY = {"ahead", "obs", "dub", "cookies_from_browser", "subtitle"}
 
 
 def test_every_preset_field_the_code_reads_is_documented():

@@ -465,9 +465,11 @@ class Session:
         self._save()
 
     async def start(self, preset: str = "default", src: str | None = None, delay: float | None = None,
-                    dub: bool = True, obs: bool = False, mt_model: str | None = None) -> dict:
+                    dub: bool = True, obs: bool = False, mt_model: str | None = None,
+                    subtitle: str | None = None) -> dict:
         """src: a URL or a local video path (default: the preset's own). The preset brings the rest (glossary, names,
-        hotwords, subtitle placement); delay, dub, obs and mt_model override it for this run."""
+        hotwords, subtitle placement); delay, dub, obs and mt_model override it for this run. subtitle: an existing
+        .srt/.vtt whose cues are translated instead of transcribing the audio."""
         if self.active:
             raise RuntimeError("已有一场正在进行，请先停止")
         pf = preset_file(preset)
@@ -479,6 +481,11 @@ class Session:
         if problem:
             raise RuntimeError(problem)
         cfg = dict(base, src=src, dub=bool(dub), obs=bool(obs), ahead=not obs)
+        if subtitle:
+            sub = settings.path(subtitle)
+            if not sub.is_file():
+                raise RuntimeError(f"字幕文件不存在：{subtitle}")
+            cfg["subtitle"] = str(sub)
         if src != base.get("src"):
             cfg.pop("src_ss", None)        # the preset's start offset belongs to its own recording
         if delay is not None:

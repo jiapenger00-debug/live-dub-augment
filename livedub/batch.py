@@ -9,7 +9,8 @@ services and the renderer never compete for memory on a small machine:
   1. for every video: session/start -> wait until the subtitles are done and every dubbable sentence has a dub
      outcome -> session/stop;
   2. stop the speech services, then playout each run to <OUT_DIR>/<stem>_zh.mp4.
-Finished files are skipped, so a rerun resumes where it stopped.
+Finished files are skipped, so a rerun resumes where it stopped. When the video has an .srt or .vtt with the same
+stem beside it, that subtitle is translated instead of transcribing the audio (the audio still gives the voices).
 """
 import argparse
 import json
@@ -95,10 +96,23 @@ def _wait_done(run: Path, dub: bool, timeout: float) -> str:
     return f"timeout after {timeout:.0f}s"
 
 
+def sidecar_subtitle(video: Path):
+    """The .srt / .vtt beside the video with the same stem, when there is one."""
+    for ext in (".srt", ".vtt"):
+        p = video.with_suffix(ext)
+        if p.is_file():
+            return p
+    return None
+
+
 def prepare(video: Path, args) -> Path:
     """One video through the processing chain; returns its run directory (nothing is rendered yet)."""
     req = {"preset": args.preset, "src": str(video.resolve()), "delay": args.delay,
            "dub": args.dub, "obs": False, "mt_model": args.model}
+    sub = sidecar_subtitle(video)
+    if sub:
+        req["subtitle"] = str(sub.resolve())
+        print(f"  subtitle file: {sub.name}", flush=True)
     r = _post("/api/session/start", req)
     name = r["name"]
     run = settings.runs_dir() / name

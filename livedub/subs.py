@@ -5,11 +5,45 @@ channels own the bottom ~200 px with their own lower third): see configure(). Fo
 or the first CJK font found on this system (Microsoft YaHei on Windows, Noto Sans CJK on Linux).
 """
 from functools import lru_cache
+import html
+import re
+from pathlib import Path
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 from . import settings
+
+_CUE = re.compile(r"(\d{1,2}):(\d{2}):(\d{2})[.,](\d{1,3})\s*-->\s*(\d{1,2}):(\d{2}):(\d{2})[.,](\d{1,3})")
+
+
+def load_subtitle(path):
+    """English cues from an .srt or .vtt file: [{'s': start_s, 'e': end_s, 'text': '...'}] sorted by start.
+
+    Tags (<i>, <font>, VTT voice spans) and entities are stripped; the lines of one cue are joined."""
+    raw = Path(path).read_text(encoding="utf-8-sig", errors="replace")
+
+    def secs(g):
+        h, m, s, ms = g
+        return int(h) * 3600 + int(m) * 60 + int(s) + int(ms.ljust(3, "0")[:3]) / 1000.0
+
+    cues, lines, i = [], raw.splitlines(), 0
+    while i < len(lines):
+        m = _CUE.search(lines[i])
+        i += 1
+        if not m:
+            continue
+        s, e = secs(m.groups()[:4]), secs(m.groups()[4:])
+        body = []
+        while i < len(lines) and lines[i].strip() and "-->" not in lines[i] and not lines[i].strip().isdigit():
+            body.append(lines[i].strip())
+            i += 1
+        text = html.unescape(re.sub(r"<[^>]*>", "", " ".join(body)))
+        text = re.sub(r"\s+", " ", text).strip()
+        if text and e > s:
+            cues.append({"s": s, "e": e, "text": text})
+    cues.sort(key=lambda c: c["s"])
+    return cues
 
 W, H = 1920, 1080
 ZH_LINE, MARGIN_X, MARGIN_BOTTOM = 24, 80, 40
