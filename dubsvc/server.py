@@ -63,6 +63,28 @@ def synthetic_ref(path="/tmp/livedub_warmup_ref.wav", sr=24000, secs=4.0):
     return path
 
 
+class WithFallback:
+    """Try the primary backend; when it fails (quota, network, key), load the local fallback once and use it
+    for the rest of this process's life."""
+
+    def __init__(self, primary, make_fallback, label):
+        self.primary, self.make, self.label = primary, make_fallback, label
+        self.fallback = None
+        self.primary_down = False
+
+    def synth(self, *a, **kw):
+        if not self.primary_down:
+            try:
+                return self.primary.synth(*a, **kw)
+            except Exception as ex:
+                print(f"primary backend failed: {type(ex).__name__}: {ex}; switching to {self.label}", flush=True)
+                self.primary_down = True
+        if self.fallback is None:
+            self.fallback = self.make()
+            print(f"fallback backend {self.label} loaded", flush=True)
+        return self.fallback.synth(*a, **kw)
+
+
 def load(a):
     try:
         ref = str(Path(a.warmup_ref).expanduser()) if a.warmup_ref else None
@@ -113,6 +135,12 @@ def load(a):
             vram = 0
             impl = f"MiniMax {a.minimax_model} (cloud)"
             model = f"MiniMax {a.minimax_model}"
+            if a.fallback == "voxcpm":
+                def make_voxcpm():
+                    from dubsvc.voxcpm_backend import VoxCPMBackend
+                    return VoxCPMBackend(a.voxcpm_model, steps=a.vox_steps, cfg=a.vox_cfg, optimize=a.vox_compile)
+                be = WithFallback(be, make_voxcpm, "voxcpm")
+                impl += " + fallback voxcpm"
         else:
             import torch
             from dubsvc.engine import DubEngine
@@ -223,6 +251,8 @@ def main():
     ap.add_argument("--minimax-key", default="", help="JSON file with the MiniMax api_key (minimax backend)")
     ap.add_argument("--minimax-voices", default="", help="voice_id cache JSON (default: next to the key file)")
     ap.add_argument("--minimax-model", default="speech-2.8-turbo")
+    ap.add_argument("--fallback", choices=["", "voxcpm"], default="",
+                    help="local backend to switch to when the primary backend fails")
     ap.add_argument("--voxcpm-model", default="~/live-dub/models/VoxCPM2")
     ap.add_argument("--vox-steps", type=int, default=10, help="VoxCPM2 diffusion steps")
     ap.add_argument("--vox-cfg", type=float, default=2.0)

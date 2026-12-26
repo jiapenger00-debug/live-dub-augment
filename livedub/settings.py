@@ -73,6 +73,7 @@ DEFAULTS = {
         "voxcpm_model": "{home}/models/VoxCPM2",               # voxcpm backend only
         "minimax_key": "",               # minimax backend only: JSON file with {"api_key": ...} (project-relative)
         "minimax_model": "speech-2.8-turbo",   # minimax backend only: TTS model name
+        "fallback": "",                  # local backend used when the primary fails ("" = none, "voxcpm")
         "warmup_ref": "",                # a short speech clip (Linux path) to warm the model up with; "" = none
         "args": [],                      # extra arguments for dubsvc/server.py
         "vram_gb": 6.5,                  # roughly what it needs, for the free-memory warning

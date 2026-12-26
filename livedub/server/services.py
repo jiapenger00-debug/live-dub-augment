@@ -266,6 +266,8 @@ class Services:
             if not d.get("minimax_key"):
                 raise RuntimeError("minimax 配音后端需要 settings.json 的 dub.minimax_key（写有 MiniMax API key 的 JSON 文件）")
             need.update({"MiniMax API key 文件": to_linux(settings.path(d["minimax_key"]))})
+            if d.get("fallback") == "voxcpm":
+                need.update({"VoxCPM 模型": d["voxcpm_model"]})
         self._linux_check(need, "配音服务", "配音")
         env = {**({"PYTHONUNBUFFERED": "1"}), **d.get("env", {})}
         if d["backend"] == "omni" and not _port_open(settings.port("omni")):
@@ -283,6 +285,8 @@ class Services:
         if d["backend"] == "minimax":
             args += ["--minimax-key", to_linux(settings.path(d["minimax_key"])),
                      "--minimax-model", d.get("minimax_model") or "speech-2.8-turbo"]
+        if d.get("fallback"):
+            args += ["--fallback", d["fallback"]]
         if d.get("warmup_ref"):
             args += ["--warmup-ref", d["warmup_ref"]]
         args += [str(x) for x in d.get("args", [])]
