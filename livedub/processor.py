@@ -180,7 +180,7 @@ class Dubber:
                 t = time.time()
                 try:
                     # a small model on a busy GPU can take a while; the dub service's own --timeout is 90 s in settings
-                    r = post(f"{DUB_URL}/synthesize", req, timeout=min(90.0, left - 0.5))
+                    r = post(f"{DUB_URL}/synthesize", req, timeout=min(300.0, left - 0.5))
                     rec.update(dub="late" if time.time() > deadline else "ok", tts_s=round(time.time() - t, 3),
                                natural_s=r.get("natural_s"), factor=r.get("factor"), clamped=r.get("clamped"),
                                audio_s=r.get("audio_s"), target_s=req["target_s"])
@@ -475,7 +475,7 @@ def main():
             deadline = anchor["T0"] + delay + (u["s"] - anchor["p0"]) - 1.0  # playout polls events every 0.5 s
             if is_vod:
                 # 点播没有直播那种实时截止，慢一点的配音（如 6 GB 卡上的 0.5B 模型）也要等到
-                deadline = time.time() + float(cfg.get("dub_deadline_s", 600))
+                deadline = time.time() + float(cfg.get("dub_deadline_s", 7200))
             dubber.submit(deadline, req, dict(ev, gain=round(gain, 3)), str(out_wav.resolve()).replace("\\", "/"))
         rec = {"pt0": ev["pt0"], "pt1": ev["pt1"], "spk": u["spk"], "committed": round(committed or time.time(), 3),
                "mt_s": round(now - t, 3), "written": round(now, 3)}
