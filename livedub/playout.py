@@ -231,7 +231,7 @@ class Source:
         self.reader = ChunkReader(buf, timeout=None, gc=gc)
         self.events_path, self.delay = Path(events_path), delay
         self.p0 = self.T0 = None
-        self.video, self.lock = [], threading.Lock()
+        self.video, self.cond = [], threading.Condition()
         self.ring = np.zeros((2, self.RING), np.float32)
         self.stamp = np.full(self.RING, -1, np.int64)  # which output sample each ring slot holds
         self.last_pt, self.ended, self.started = None, False, threading.Event()
@@ -261,7 +261,11 @@ class Source:
                     time.sleep(dt)
                 if isinstance(frame, av.VideoFrame):
                     rgb = fit_1080(frame)
-                    with self.lock:
+                    with self.cond:
+                        # bound the read-ahead: an export's tick loop is encode-bound (slower than the decoder), so
+                        # unbounded decoding queued gigabytes of 1080p frames and wrapped the 20 s audio ring
+                        while len(self.video) >= 60:
+                            self.cond.wait(0.05)
                         self.video.append((p, rgb))
                     self.last_pt = p
                 else:
@@ -297,7 +301,7 @@ class Source:
 
     def frame_at(self, p):
         """The latest decoded frame with PT <= p (plus half a frame of slack); older ones are dropped."""
-        with self.lock:
+        with self.cond:
             k = 0
             while k < len(self.video) and self.video[k][0] <= p:
                 k += 1
@@ -305,6 +309,7 @@ class Source:
                 return None
             pt, rgb = self.video[k - 1]
             del self.video[:k - 1]
+            self.cond.notify_all()
             return pt, rgb
 
     def audio(self, s0, n):
