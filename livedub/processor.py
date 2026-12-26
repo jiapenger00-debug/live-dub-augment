@@ -624,8 +624,9 @@ def main():
             emit(pending, tail_text); pending = []
         ring.processed = commit
         save_progress(commit)
-        if win_no % 30 == 0:
-            ring.trim(commit - 90)  # units reach back at most ~16 s before commit (held fragments); keep plenty
+        # every window: units reach back at most ~16 s before commit (held fragments); keeping only ~90 s
+        # stops a long VOD from holding the whole decoded audio (the 15-minute video died in a 50 MiB concat)
+        ring.trim(commit - 90)
         if ring.done and latest - commit < 0.5:
             if not is_vod:
                 break
