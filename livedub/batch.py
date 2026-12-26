@@ -146,7 +146,7 @@ def render(run: Path, out: Path, delay: float) -> None:
         pass
     cmd = [sys.executable, "-m", "livedub.playout", str(run / "buf"), str(run / "events.jsonl"), str(out),
            "--delay", str(delay), "--tag", cfg.get("tag", "AI 翻译配音")]
-    for k in ("sub_bottom", "sub_box", "tag_corner"):
+    for k in ("sub_bottom", "sub_box", "tag_corner", "duck_db"):
         if cfg.get(k) is not None:
             cmd += ["--" + k.replace("_", "-"), str(cfg[k])]
     out.parent.mkdir(parents=True, exist_ok=True)

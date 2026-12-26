@@ -1,12 +1,13 @@
 // The player's sound: the video's own audio and the dub clips, mixed the way the OBS playout mixes them
-// (livedub/playout.py): each dub normalised to DUB_RMS times the processor's gain, the original ducked by DUCK_DB with
-// a raised-cosine ATTACK that ends at the line's start, HOLD then RELEASE after it, kept down across gaps < BRIDGE;
+// (livedub/playout.py): each dub normalised to DUB_RMS times the processor's gain, the original ducked by DUCK_DB
+// (-60 dB = the Chinese dub replaces the original speech; the original still plays between lines) with a
+// raised-cosine ATTACK that ends at the line's start, HOLD then RELEASE after it, kept down across gaps < BRIDGE;
 // a dub never runs into the next line's onset (50 ms fade where it is cut). Clips are scheduled on the AudioContext
 // clock against the video's program time, LOOKAHEAD seconds ahead.
 import { clipUrl } from "../api/client";
 import type { Row } from "./rows";
 
-const DUCK_DB = -15, ATTACK = 0.25, RELEASE = 1.0, BRIDGE = 1.5, HOLD = 0.15, DUB_RMS = 0.08;
+const DUCK_DB = -60, ATTACK = 0.25, RELEASE = 1.0, BRIDGE = 1.5, HOLD = 0.15, DUB_RMS = 0.08;
 const LOOKAHEAD = 1.0;
 
 interface Clip { buf: AudioBuffer; start: number; dur: number; norm: number }  // trimmed span (s) and its scale

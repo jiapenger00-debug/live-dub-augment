@@ -181,8 +181,9 @@ class Events:
         return out[::-1], nxt
 
 
-def mix_audio(pcm, t0, events):
-    """pcm: (2, n) float32 at SR starting at PT t0. Ducks the original and adds dubs, in place."""
+def mix_audio(pcm, t0, events, duck_db=DUCK_DB):
+    """pcm: (2, n) float32 at SR starting at PT t0. Ducks the original (duck_db dB under a dub; -60 = mute) and
+    adds dubs, in place."""
     n = pcm.shape[1]
     t = t0 + np.arange(n) / SR
     evs, nxt = events.around(t0, t0 + n / SR)
@@ -213,7 +214,7 @@ def mix_audio(pcm, t0, events):
         down = np.clip((t - (s - ATTACK)) / ATTACK, 0, 1)
         up = np.clip(1 - (t - (e + HOLD)) / RELEASE, 0, 1)
         w = np.minimum(0.5 - 0.5 * np.cos(np.pi * down), 0.5 - 0.5 * np.cos(np.pi * up))
-        gain_db = np.minimum(gain_db, DUCK_DB * w)
+        gain_db = np.minimum(gain_db, duck_db * w)
     pcm *= 10 ** (gain_db / 20)
     pcm += dub
     np.clip(pcm, -0.98, 0.98, out=pcm)
@@ -343,6 +344,8 @@ def main():
     ap.add_argument("--sub-bottom", type=int, help="subtitle bottom margin in px (default 40)")
     ap.add_argument("--sub-box", type=float, help="subtitle backing box opacity 0..1 (default none)")
     ap.add_argument("--tag-corner", choices=["tl", "tr"])
+    ap.add_argument("--duck-db", type=float, default=DUCK_DB,
+                    help="how much the original is lowered under a dub, dB (-60 = mute)")
     a = ap.parse_args()
 
     events = Events(a.events)
@@ -416,7 +419,7 @@ def main():
             # audio for this tick: samples [s_out, s1) of the output = PT p0 + s / SR
             s1 = int(round((k + 1) * SR / float(fps)))
             pcm = source.audio(s_out, s1 - s_out)
-            mix_audio(pcm, p0 + s_out / SR, events)
+            mix_audio(pcm, p0 + s_out / SR, events, a.duck_db)
             of = av.AudioFrame.from_ndarray(np.ascontiguousarray(pcm), format="fltp", layout="stereo")
             of.sample_rate = SR
             fifo.write(of)

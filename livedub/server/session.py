@@ -635,7 +635,7 @@ class Session:
         if cfg.get("obs"):
             play = py + ["livedub.playout", str(rel / "buf"), str(rel / "events.jsonl"), OBS_URL,
                          "--delay", str(cfg.get("delay_s", 30)), "--tag", cfg.get("tag", "AI 翻译配音")]
-            for k in ("sub_bottom", "sub_box", "tag_corner"):
+            for k in ("sub_bottom", "sub_box", "tag_corner", "duck_db"):
                 if cfg.get(k) is not None:
                     play += ["--" + k.replace("_", "-"), str(cfg[k])]
             roles.insert(1, ("playout", play))

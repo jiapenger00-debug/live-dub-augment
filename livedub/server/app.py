@@ -524,9 +524,10 @@ async def start_export(name: str):
         cfg = json.loads((run / "config.json").read_text(encoding="utf-8"))
     except (OSError, ValueError):
         pass
-    cmd = [sys.executable, "-m", "livedub.playout", str(run / "buf"), str(run / "events.jsonl"), str(out),
+    cmd = settings.python_argv("livedub.playout") + [str(run / "buf"), str(run / "events.jsonl"), str(out),
            "--delay", str(cfg.get("delay_s", 10)), "--tag", str(cfg.get("tag", "AI 翻译配音"))]
-    for k, flag in (("sub_bottom", "--sub-bottom"), ("sub_box", "--sub-box"), ("tag_corner", "--tag-corner")):
+    for k, flag in (("sub_bottom", "--sub-bottom"), ("sub_box", "--sub-box"), ("tag_corner", "--tag-corner"),
+                    ("duck_db", "--duck-db")):
         if cfg.get(k) is not None:
             cmd += [flag, str(cfg[k])]
     log = open(run / "export.log", "wb")
