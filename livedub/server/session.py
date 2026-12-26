@@ -388,6 +388,22 @@ def export_filename(name: str, language: str) -> str:
     return f"{title} - {EXPORT_LABEL[language]}.srt"
 
 
+def render_path(name: str) -> Path | None:
+    """Where the exported mp4 of a finished run goes; None when the run or its video chunks are gone."""
+    if not re.fullmatch(NAME_RE, name):
+        return None
+    d = RUNS / name
+    if not (d / "events.jsonl").is_file() or not any((d / "buf").glob("seg_*.ts")):
+        return None
+    return d / "export.mp4"
+
+
+def export_video_filename(name: str) -> str:
+    """What an exported video is saved as, e.g. "keynote - 中文字幕.mp4" (same title logic as the subtitle export)."""
+    base = export_filename(name, "both")
+    return base.rsplit(" - ", 1)[0] + " - 中文字幕.mp4"
+
+
 def subtitles(name: str, language: str = "zh") -> str:
     detail = run_detail(name)
     if detail is None:

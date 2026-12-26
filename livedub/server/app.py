@@ -9,6 +9,8 @@ import json
 import os
 import re
 import shutil
+import subprocess
+import sys
 import time
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -497,6 +499,66 @@ async def export_subtitles(name: str, language: str = "zh"):
     disposition = f'attachment; filename="{fallback}"; filename*=UTF-8\'\'{quote(sess.export_filename(name, language))}'
     return Response(text.encode("utf-8-sig"), media_type="application/x-subrip",
                     headers={"Content-Disposition": disposition})
+
+
+EXPORTS: dict[str, subprocess.Popen] = {}
+
+
+@app.post("/api/sessions/{name}/export")
+async def start_export(name: str):
+    """Start rendering the run's video with played-out subtitles and dub clips (livedub.playout)."""
+    assert session is not None
+    if session.active and (session.info or {}).get("name") == name:
+        raise HTTPException(409, "本场还在进行，请先停止再导出")
+    out = await asyncio.to_thread(sess.render_path, name)
+    if out is None:
+        raise HTTPException(404, "这一场没有可导出的画面缓存")
+    p = EXPORTS.get(name)
+    if p is not None and p.poll() is None:
+        return {"state": "running"}
+    if p is not None and p.poll() == 0 and out.is_file():
+        return {"state": "done"}
+    run = sess.RUNS / name
+    cfg = {}
+    try:
+        cfg = json.loads((run / "config.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        pass
+    cmd = [sys.executable, "-m", "livedub.playout", str(run / "buf"), str(run / "events.jsonl"), str(out),
+           "--delay", str(cfg.get("delay_s", 10)), "--tag", str(cfg.get("tag", "AI 翻译配音"))]
+    for k, flag in (("sub_bottom", "--sub-bottom"), ("sub_box", "--sub-box"), ("tag_corner", "--tag-corner")):
+        if cfg.get(k) is not None:
+            cmd += [flag, str(cfg[k])]
+    log = open(run / "export.log", "wb")
+    EXPORTS[name] = subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT, cwd=str(settings.ROOT))
+    return {"state": "started"}
+
+
+@app.get("/api/sessions/{name}/export")
+async def export_status(name: str):
+    out = await asyncio.to_thread(sess.render_path, name)
+    if out is None:
+        raise HTTPException(404, "这一场没有可导出的画面缓存")
+    p = EXPORTS.get(name)
+    if p is not None:
+        rc = p.poll()
+        if rc is None:
+            return {"state": "running"}
+        if rc != 0:
+            return {"state": "failed"}
+        return {"state": "done" if out.is_file() else "failed"}
+    return {"state": "done" if out.is_file() else "none"}
+
+
+@app.get("/api/sessions/{name}/export.mp4")
+async def download_export(name: str):
+    out = await asyncio.to_thread(sess.render_path, name)
+    if out is None or not out.is_file():
+        raise HTTPException(404, "还没有导出的视频")
+    fallback = re.sub(r"[^\w.-]", "_", f"{name}.mp4", flags=re.ASCII)
+    disposition = f'attachment; filename="{fallback}"; filename*=UTF-8\'\'{quote(sess.export_video_filename(name))}'
+    return FileResponse(out, media_type="video/mp4",
+                        headers={"Content-Disposition": disposition, "Cache-Control": "no-store"})
 
 
 @app.delete("/api/sessions/{name}")

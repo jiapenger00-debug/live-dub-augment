@@ -51,6 +51,37 @@ const removing = ref(false);
 watch(() => history.selected, () => { replay.value = false; confirm.value = null; });
 const resumable = computed(() => !replay.value && info.value && load<number | null>(`position:${info.value.name}`, null) !== null);
 const retained = computed(() => info.value?.media && !["starting", "running", "stopping"].includes(info.value.state));
+
+const exportState = ref<"none" | "running" | "done" | "failed">("none");
+let exportPoll: number | undefined;
+async function exportStatus(name: string) {
+  try {
+    const r = await fetch(`${BASE}/api/sessions/${encodeURIComponent(name)}/export`);
+    if (!r.ok) { exportState.value = "none"; return; }
+    const j = await r.json();
+    exportState.value = j.state;
+    if (j.state === "running") {
+      window.clearTimeout(exportPoll);
+      exportPoll = window.setTimeout(() => { if (history.selected === name) exportStatus(name); }, 2000);
+    }
+  } catch { exportState.value = "none"; }
+}
+async function startExport() {
+  const name = info.value?.name;
+  if (!name) return;
+  exportState.value = "running";
+  try {
+    const r = await fetch(`${BASE}/api/sessions/${encodeURIComponent(name)}/export`, { method: "POST" });
+    if (!r.ok) { exportState.value = "failed"; return; }
+    await exportStatus(name);
+  } catch { exportState.value = "failed"; }
+}
+watch(() => history.selected, (name) => {
+  exportState.value = "none";
+  window.clearTimeout(exportPoll);
+  if (name) exportStatus(name);
+});
+onMounted(() => { if (history.selected) exportStatus(history.selected); });
 async function cleanup() {
   if (!info.value || !confirm.value) return;
   removing.value = true;
@@ -141,6 +172,15 @@ const STATE: Record<string, string> = { starting: "准备中", running: "翻译�
           <span v-else class="muted">{{ info.state === 'running' ? '本场仍在进行，请在「观看」页播放' : '视频缓存已清理，字幕仍可阅读和导出' }}</span>
           <select v-model="exportLanguage" class="select" aria-label="导出字幕语言"><option value="both">双语</option><option value="zh">中文</option><option value="en">原文</option></select>
           <a class="btn" :href="`${BASE}/api/sessions/${encodeURIComponent(info.name)}/subtitles.srt?language=${exportLanguage}`" download>导出字幕</a>
+          <template v-if="retained">
+            <template v-if="exportState === 'running'"><span class="muted">正在导出视频…</span></template>
+            <template v-else-if="exportState === 'done'">
+              <a class="btn" :href="`${BASE}/api/sessions/${encodeURIComponent(info.name)}/export.mp4`" download>下载视频</a>
+              <button class="btn ghost sm" @click="startExport">重新导出</button>
+            </template>
+            <button v-else class="btn" @click="startExport">导出视频</button>
+            <span v-if="exportState === 'failed'" class="muted">视频导出失败</span>
+          </template>
           <span class="muted">占用 {{ size(info.storage_bytes ?? 0) }}</span>
           <template v-if="!['starting', 'running', 'stopping'].includes(info.state)">
             <button v-if="info.cache_bytes !== 0" class="btn" :disabled="removing" @click="confirm = 'cache'">清理缓存</button>
