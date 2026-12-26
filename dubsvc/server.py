@@ -64,21 +64,36 @@ def synthetic_ref(path="/tmp/livedub_warmup_ref.wav", sr=24000, secs=4.0):
 
 
 class WithFallback:
-    """Try the primary backend; when it fails (quota, network, key), load the local fallback once and use it
-    for the rest of this process's life."""
+    """Try the primary backend; when it fails (quota, network, key), load the local fallback and use it.
+    Every retry_s seconds the primary is tried again (heartbeat); when it works, switch back and free the local
+    model."""
 
-    def __init__(self, primary, make_fallback, label):
+    def __init__(self, primary, make_fallback, label, retry_s=60.0):
         self.primary, self.make, self.label = primary, make_fallback, label
+        self.retry_s = retry_s
         self.fallback = None
         self.primary_down = False
+        self.down_since = 0.0
 
     def synth(self, *a, **kw):
-        if not self.primary_down:
+        if not self.primary_down or time.time() - self.down_since >= self.retry_s:
             try:
-                return self.primary.synth(*a, **kw)
+                out = self.primary.synth(*a, **kw)
+                if self.primary_down:      # the cloud is back: switch back and free the local model's VRAM
+                    self.primary_down = False
+                    self.fallback = None
+                    print("primary backend is back; using it again", flush=True)
+                    try:
+                        import torch
+                        torch.cuda.empty_cache()
+                    except Exception:
+                        pass
+                return out
             except Exception as ex:
-                print(f"primary backend failed: {type(ex).__name__}: {ex}; switching to {self.label}", flush=True)
+                if not self.primary_down:
+                    print(f"primary backend failed: {type(ex).__name__}: {ex}; switching to {self.label}", flush=True)
                 self.primary_down = True
+                self.down_since = time.time()
         if self.fallback is None:
             self.fallback = self.make()
             print(f"fallback backend {self.label} loaded", flush=True)
