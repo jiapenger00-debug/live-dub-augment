@@ -105,6 +105,13 @@ def load(a):
             impl = (f"voxcpm {version('voxcpm')} steps={a.vox_steps} cfg={a.vox_cfg}"
                     f"{' compiled' if a.vox_compile else ''}, wsola stretch")
             model = "VoxCPM2" if be.v2 else "VoxCPM-0.5B"
+        elif a.backend == "minimax":
+            from dubsvc.minimax_backend import MiniMaxBackend
+            key = json.loads(Path(a.minimax_key).expanduser().read_text(encoding="utf-8"))["api_key"]
+            be = MiniMaxBackend(key, model=a.minimax_model)
+            vram = 0
+            impl = f"MiniMax {a.minimax_model} (cloud)"
+            model = f"MiniMax {a.minimax_model}"
         else:
             import torch
             from dubsvc.engine import DubEngine
@@ -211,7 +218,9 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--port", type=int, default=8092)
-    ap.add_argument("--backend", choices=["omni", "local", "voxcpm"], default="omni")
+    ap.add_argument("--backend", choices=["omni", "local", "voxcpm", "minimax"], default="omni")
+    ap.add_argument("--minimax-key", default="", help="JSON file with the MiniMax api_key (minimax backend)")
+    ap.add_argument("--minimax-model", default="speech-2.8-turbo")
     ap.add_argument("--voxcpm-model", default="~/live-dub/models/VoxCPM2")
     ap.add_argument("--vox-steps", type=int, default=10, help="VoxCPM2 diffusion steps")
     ap.add_argument("--vox-cfg", type=float, default=2.0)

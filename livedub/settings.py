@@ -62,7 +62,8 @@ DEFAULTS = {
         "threads": 8,
     },
     "dub": {
-        "backend": "omni",               # omni (IndexTTS-2.5 on vLLM-Omni, fastest), local (IndexTTS in-process), voxcpm
+        "backend": "omni",               # omni (IndexTTS-2.5 on vLLM-Omni, fastest), local (IndexTTS in-process), voxcpm,
+                                         # minimax (cloud API, no GPU)
         "python": "{home}/venv-omni/bin/python",
         "vllm": "{home}/venv-omni/bin/vllm",
         "omni_dir": "{home}/vllm-omni",
@@ -70,6 +71,8 @@ DEFAULTS = {
         "deploy_config": "dubsvc/omni/indextts2_5_16g.yaml",   # project-relative
         "indextts_repo": "{home}/index-tts",                   # local backend only
         "voxcpm_model": "{home}/models/VoxCPM2",               # voxcpm backend only
+        "minimax_key": "",               # minimax backend only: JSON file with {"api_key": ...} (project-relative)
+        "minimax_model": "speech-2.8-turbo",   # minimax backend only: TTS model name
         "warmup_ref": "",                # a short speech clip (Linux path) to warm the model up with; "" = none
         "args": [],                      # extra arguments for dubsvc/server.py
         "vram_gb": 6.5,                  # roughly what it needs, for the free-memory warning

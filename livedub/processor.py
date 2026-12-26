@@ -132,12 +132,24 @@ def write_wav(path, x, sr):
 
 class VoiceRefs:
     """Per-speaker voice reference: first clip >= 3 s, replaced by longer ones (<= 12 s) until one >= 6 s is held.
-    Each replacement is a new file, so a TTS request never sees a half-written reference."""
+    Each replacement is a new file, so a TTS request never sees a half-written reference. Also accumulates a
+    speaker's audio into one >= 10 s clip for cloud cloning (MiniMax rejects shorter references)."""
+
+    ACC = 10.0  # seconds collected before the long reference is written
 
     def __init__(self, folder):
         self.folder, self.ref, self.last = folder, {}, None
+        self.acc, self.long_ref = {}, {}
 
     def offer(self, spk, x, sr):
+        if spk not in self.long_ref:
+            buf = self.acc.setdefault(spk, [])
+            buf.append(x)
+            if sum(len(a) for a in buf) / sr >= self.ACC:
+                path = self.folder / f"ref_spk{spk}_long.wav"
+                write_wav(path, np.concatenate(buf), sr)
+                self.long_ref[spk] = path
+                self.acc.pop(spk, None)
         d = len(x) / sr
         cur = self.ref.get(spk)
         if d < 3.0 or d > 12.0 or (cur and (cur[1] >= 6.0 or d <= cur[1])):
@@ -149,6 +161,9 @@ class VoiceRefs:
 
     def get(self, spk):
         return self.ref.get(spk, (None,))[0]
+
+    def long(self, spk):
+        return self.long_ref.get(spk)
 
 
 class Dubber:
@@ -372,6 +387,8 @@ def main():
     threading.Thread(target=ring.run, daemon=True).start()
     spk = Speakers(float(cfg.get("speaker_threshold", 0.25)))
     units, zh = [], []           # emitted units and their translations (context for the next ones)
+    need_long = settings.get().get("dub", {}).get("backend") == "minimax"   # cloud clone needs a >= 10 s reference
+    dub_hold = {}                # spk -> units waiting for that reference
     pending, pending_since = [], None
     commit = None
     win_no = 0
@@ -476,7 +493,18 @@ def main():
             if is_vod:
                 # 点播没有直播那种实时截止，慢一点的配音（如 6 GB 卡上的 0.5B 模型）也要等到
                 deadline = time.time() + float(cfg.get("dub_deadline_s", 7200))
-            dubber.submit(deadline, req, dict(ev, gain=round(gain, 3)), str(out_wav.resolve()).replace("\\", "/"))
+            out_win = str(out_wav.resolve()).replace("\\", "/")
+            long_ref = refs.long(u["spk"]) if need_long else None
+            if need_long and long_ref is None:
+                # MiniMax voice cloning needs >= 10 s: hold this line until the speaker's audio accumulates
+                dub_hold.setdefault(u["spk"], []).append((deadline, req, dict(ev, gain=round(gain, 3)), out_win))
+            else:
+                if need_long:
+                    req["spk_ref"] = lpath(long_ref)
+                    for d0, r0, e0, o0 in dub_hold.pop(u["spk"], []):
+                        r0["spk_ref"] = lpath(long_ref)
+                        dubber.submit(d0, r0, e0, o0)
+                dubber.submit(deadline, req, dict(ev, gain=round(gain, 3)), out_win)
         rec = {"pt0": ev["pt0"], "pt1": ev["pt1"], "spk": u["spk"], "committed": round(committed or time.time(), 3),
                "mt_s": round(now - t, 3), "written": round(now, 3)}
         if anchor:
@@ -485,6 +513,16 @@ def main():
         log_rec(rec)
         print(f"[{time.strftime('%H:%M:%S')}] spk{u['spk']} {u['s']:.1f}-{u['e']:.1f} lag {rec.get('lag_s')} "
               f"slack {rec.get('slack_s')} | {out}", flush=True)
+
+    def flush_hold():
+        """Submit the lines held back for a >= 10 s clone reference (short speakers fall back to what they have)."""
+        for sk, items in list(dub_hold.items()):
+            ref = refs.long(sk) or refs.get(sk)
+            for d0, r0, e0, o0 in items:
+                if ref:
+                    r0["spk_ref"] = lpath(ref)
+                dubber.submit(d0, r0, e0, o0)
+            dub_hold.pop(sk, None)
 
     if cfg.get("subtitle"):
         cues = load_subtitle(settings.path(cfg["subtitle"]))
@@ -517,6 +555,7 @@ def main():
                       tail, time.time())
             save_progress(cue["e"])
         if cues:
+            flush_hold()
             save_progress(cues[-1]["e"], done=True)
         while True:
             time.sleep(1)
@@ -556,6 +595,7 @@ def main():
             if ring.done:
                 if not is_vod:
                     break
+                flush_hold()
                 save_progress(latest, done=True)
                 time.sleep(0.5)
             continue
@@ -630,9 +670,11 @@ def main():
         if ring.done and latest - commit < 0.5:
             if not is_vod:
                 break
+            flush_hold()
             save_progress(latest, done=True)
     if pending:
         emit(pending, "")
+    flush_hold()
     while dubber.ok and dubber.q:
         time.sleep(1)
     time.sleep(5 if dubber.ok else 0)

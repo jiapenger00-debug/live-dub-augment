@@ -1,0 +1,116 @@
+"""MiniMax cloud TTS backend for dubsvc: voice cloning + speech synthesis over the REST API (no GPU, no model
+download).
+
+A speaker's reference clip (spk_ref; MiniMax rejects clips under 10 s, the processor accumulates one) is uploaded
+once and cloned into a voice_id (billed once per voice when first used, 9.9 CNY); each line is synthesized with
+speech-2.8-turbo. Duration control is the same as the VoxCPM path: synthesize at natural pace, trim, factor =
+target_s / natural length (clamped 0.85-1.10), then WSOLA time-stretch (audiotsm).
+"""
+import hashlib
+import io
+import time
+from pathlib import Path
+
+import numpy as np
+import requests
+
+from dubsvc.audio import trim_silence
+from dubsvc.voxcpm_backend import stretch
+
+BASE = "https://api.minimax.cn/v1"
+FMIN, FMAX = 0.85, 1.10
+
+
+class MiniMaxBackend:
+    def __init__(self, api_key, model="speech-2.8-turbo", clone_model="speech-2.8-hd"):
+        self.key = api_key
+        self.model = model
+        self.clone_model = clone_model
+        self.h = {"Authorization": f"Bearer {api_key}"}
+        self.voices = {}          # spk_ref path -> voice_id
+        self.sr = 24000           # we request 24 kHz mono wav
+
+    def _post(self, path, body):
+        r = requests.post(BASE + path, headers={**self.h, "Content-Type": "application/json"}, json=body,
+                          timeout=180)
+        r.raise_for_status()
+        j = r.json()
+        br = j.get("base_resp") or {}
+        if br.get("status_code") not in (0, None):
+            raise RuntimeError(f"MiniMax {path}: {br.get('status_code')} {br.get('status_msg')}")
+        return j
+
+    def _clone_audio(self, ref):
+        """MiniMax rejects references under 10 s (2037): zero-pad a shorter clip to 10 s and upload that."""
+        import soundfile as sf
+        x, sr = sf.read(str(ref), dtype="float32")
+        if x.ndim > 1:
+            x = x[:, 0]
+        if len(x) / sr >= 10.0:
+            return Path(ref)
+        x = np.concatenate([x, np.zeros(int(round(10.0 * sr)) - len(x), np.float32)])
+        out = Path(str(ref)).with_suffix(".pad10.wav")
+        sf.write(str(out), x, sr, subtype="PCM_16")
+        return out
+
+    def _voice(self, ref):
+        key = str(ref)
+        if key in self.voices:
+            return self.voices[key]
+        up = self._clone_audio(ref)
+        with open(up, "rb") as f:
+            r = requests.post(BASE + "/files/upload", headers=self.h, data={"purpose": "voice_clone"},
+                              files={"file": (up.name, f)}, timeout=120)
+        r.raise_for_status()
+        j = r.json()
+        br = j.get("base_resp") or {}
+        if br.get("status_code") not in (0, None):
+            raise RuntimeError(f"MiniMax upload: {br.get('status_code')} {br.get('status_msg')}")
+        fid = j["file"]["file_id"]
+        vid = "ld" + hashlib.sha1(f"{key}{time.time()}".encode()).hexdigest()[:16]
+        self._post("/voice_clone", {"file_id": fid, "voice_id": vid, "model": self.clone_model, "text": "你好。"})
+        self.voices[key] = vid
+        return vid
+
+    def _tts(self, text, voice_id):
+        j = self._post("/t2a_v2", {
+            "model": self.model, "text": text, "stream": False,
+            "voice_setting": {"voice_id": voice_id, "speed": 1.0, "vol": 1.0, "pitch": 0},
+            "audio_setting": {"sample_rate": self.sr, "bitrate": 128000, "format": "wav", "channel": 1}})
+        audio_hex = (j.get("data") or {}).get("audio")
+        if not audio_hex:
+            raise RuntimeError("MiniMax t2a returned no audio")
+        import soundfile as sf
+        x, sr = sf.read(io.BytesIO(bytes.fromhex(audio_hex)), dtype="float32")
+        if x.ndim > 1:
+            x = x[:, 0]
+        return x.astype(np.float32), int(sr)
+
+    def synth(self, text, spk_ref, emo_ref=None, target_s=None, lang="zh", keep_ms=30, prompt_text=None):
+        t0 = time.time()
+        vid = self._voice(spk_ref)
+        # a freshly cloned voice takes a few seconds before /t2a_v2 accepts it ("voice not found")
+        for attempt in range(5):
+            try:
+                x, sr = self._tts(text, vid)
+                break
+            except RuntimeError as ex:
+                if "not found" in str(ex) and attempt < 4:
+                    time.sleep(2)
+                    continue
+                raise
+        gen_s = time.time() - t0
+        x = np.asarray(x, dtype=np.float32).reshape(-1)
+        raw_s = len(x) / sr
+        x, lead = trim_silence(x, sr, keep_ms=keep_ms)
+        natural = len(x) / sr
+        factor, clamped = 1.0, False
+        if target_s and natural > 0:
+            f = float(target_s) / natural
+            factor = min(max(f, FMIN), FMAX)
+            clamped = factor != f
+            if abs(factor - 1.0) > 0.01:
+                x = stretch(x, factor)
+        return dict(wav=x, sr=sr, natural_s=round(natural, 3), factor=round(factor, 3), clamped=clamped,
+                    raw_s=round(raw_s, 3), audio_s=round(len(x) / sr, 3), lead_cut_s=round(lead, 3),
+                    gen_s=round(gen_s, 3))

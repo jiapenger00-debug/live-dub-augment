@@ -262,6 +262,10 @@ class Services:
             need.update({"index-tts 代码": d["indextts_repo"], "IndexTTS-2.5 模型": d["model"]})
         elif d["backend"] == "voxcpm":
             need.update({"VoxCPM2 模型": d["voxcpm_model"]})
+        elif d["backend"] == "minimax":
+            if not d.get("minimax_key"):
+                raise RuntimeError("minimax 配音后端需要 settings.json 的 dub.minimax_key（写有 MiniMax API key 的 JSON 文件）")
+            need.update({"MiniMax API key 文件": to_linux(settings.path(d["minimax_key"]))})
         self._linux_check(need, "配音服务", "配音")
         env = {**({"PYTHONUNBUFFERED": "1"}), **d.get("env", {})}
         if d["backend"] == "omni" and not _port_open(settings.port("omni")):
@@ -276,6 +280,9 @@ class Services:
         args = ["--backend", d["backend"], "--port", str(settings.port("dub")),
                 "--omni-url", settings.url("omni"), "--model", d["model"], "--indextts-repo", d["indextts_repo"],
                 "--voxcpm-model", d["voxcpm_model"]]
+        if d["backend"] == "minimax":
+            args += ["--minimax-key", to_linux(settings.path(d["minimax_key"])),
+                     "--minimax-model", d.get("minimax_model") or "speech-2.8-turbo"]
         if d.get("warmup_ref"):
             args += ["--warmup-ref", d["warmup_ref"]]
         args += [str(x) for x in d.get("args", [])]
