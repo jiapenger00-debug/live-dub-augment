@@ -108,7 +108,8 @@ def load(a):
         elif a.backend == "minimax":
             from dubsvc.minimax_backend import MiniMaxBackend
             key = json.loads(Path(a.minimax_key).expanduser().read_text(encoding="utf-8"))["api_key"]
-            be = MiniMaxBackend(key, model=a.minimax_model)
+            voices = a.minimax_voices or str(Path(a.minimax_key).expanduser().with_name("minimax-voices.json"))
+            be = MiniMaxBackend(key, model=a.minimax_model, voices_file=voices)
             vram = 0
             impl = f"MiniMax {a.minimax_model} (cloud)"
             model = f"MiniMax {a.minimax_model}"
@@ -220,6 +221,7 @@ def main():
     ap.add_argument("--port", type=int, default=8092)
     ap.add_argument("--backend", choices=["omni", "local", "voxcpm", "minimax"], default="omni")
     ap.add_argument("--minimax-key", default="", help="JSON file with the MiniMax api_key (minimax backend)")
+    ap.add_argument("--minimax-voices", default="", help="voice_id cache JSON (default: next to the key file)")
     ap.add_argument("--minimax-model", default="speech-2.8-turbo")
     ap.add_argument("--voxcpm-model", default="~/live-dub/models/VoxCPM2")
     ap.add_argument("--vox-steps", type=int, default=10, help="VoxCPM2 diffusion steps")

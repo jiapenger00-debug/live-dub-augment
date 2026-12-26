@@ -8,6 +8,7 @@ target_s / natural length (clamped 0.85-1.10), then WSOLA time-stretch (audiotsm
 """
 import hashlib
 import io
+import json
 import time
 from pathlib import Path
 
@@ -22,13 +23,29 @@ FMIN, FMAX = 0.85, 1.10
 
 
 class MiniMaxBackend:
-    def __init__(self, api_key, model="speech-2.8-turbo", clone_model="speech-2.8-hd"):
+    def __init__(self, api_key, model="speech-2.8-turbo", clone_model="speech-2.8-hd", voices_file=None):
         self.key = api_key
         self.model = model
         self.clone_model = clone_model
         self.h = {"Authorization": f"Bearer {api_key}"}
         self.voices = {}          # spk_ref path -> voice_id
+        self.voices_file = Path(voices_file) if voices_file else None
+        self.cache = self._load_cache()   # sha1 of the upload audio -> voice_id (reuse across runs)
         self.sr = 24000           # we request 24 kHz mono wav
+
+    def _load_cache(self):
+        try:
+            return json.loads(self.voices_file.read_text(encoding="utf-8")) if self.voices_file else {}
+        except (OSError, ValueError):
+            return {}
+
+    def _save_cache(self):
+        if self.voices_file:
+            try:
+                self.voices_file.parent.mkdir(parents=True, exist_ok=True)
+                self.voices_file.write_text(json.dumps(self.cache, ensure_ascii=False, indent=1), encoding="utf-8")
+            except OSError:
+                pass
 
     def _post(self, path, body):
         r = requests.post(BASE + path, headers={**self.h, "Content-Type": "application/json"}, json=body,
@@ -53,11 +70,16 @@ class MiniMaxBackend:
         sf.write(str(out), x, sr, subtype="PCM_16")
         return out
 
-    def _voice(self, ref):
+    def _voice(self, ref, refresh=False):
         key = str(ref)
-        if key in self.voices:
+        if not refresh and key in self.voices:
             return self.voices[key]
         up = self._clone_audio(ref)
+        digest = hashlib.sha1(up.read_bytes()).hexdigest()
+        if not refresh and digest in self.cache:
+            vid = self.cache[digest]
+            self.voices[key] = vid
+            return vid
         with open(up, "rb") as f:
             r = requests.post(BASE + "/files/upload", headers=self.h, data={"purpose": "voice_clone"},
                               files={"file": (up.name, f)}, timeout=120)
@@ -70,6 +92,8 @@ class MiniMaxBackend:
         vid = "ld" + hashlib.sha1(f"{key}{time.time()}".encode()).hexdigest()[:16]
         self._post("/voice_clone", {"file_id": fid, "voice_id": vid, "model": self.clone_model, "text": "你好。"})
         self.voices[key] = vid
+        self.cache[digest] = vid
+        self._save_cache()
         return vid
 
     def _tts(self, text, voice_id):
@@ -89,16 +113,19 @@ class MiniMaxBackend:
     def synth(self, text, spk_ref, emo_ref=None, target_s=None, lang="zh", keep_ms=30, prompt_text=None):
         t0 = time.time()
         vid = self._voice(spk_ref)
-        # a freshly cloned voice takes a few seconds before /t2a_v2 accepts it ("voice not found")
-        for attempt in range(5):
+        # a freshly cloned voice takes a few seconds before /t2a_v2 accepts it ("voice not found"); a cached
+        # voice that stayed unused for 7 days is deleted, so re-clone once and retry
+        for attempt in range(6):
             try:
                 x, sr = self._tts(text, vid)
                 break
             except RuntimeError as ex:
-                if "not found" in str(ex) and attempt < 4:
+                if "not found" not in str(ex) or attempt == 5:
+                    raise
+                if attempt == 3:
+                    vid = self._voice(spk_ref, refresh=True)
+                else:
                     time.sleep(2)
-                    continue
-                raise
         gen_s = time.time() - t0
         x = np.asarray(x, dtype=np.float32).reshape(-1)
         raw_s = len(x) / sr
