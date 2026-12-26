@@ -181,9 +181,9 @@ class Events:
         return out[::-1], nxt
 
 
-def mix_audio(pcm, t0, events, duck_db=DUCK_DB):
+def mix_audio(pcm, t0, events, duck_db=DUCK_DB, vocals=None, accomp=None):
     """pcm: (2, n) float32 at SR starting at PT t0. Ducks the original (duck_db dB under a dub; -60 = mute) and
-    adds dubs, in place."""
+    adds dubs, in place. With separated stems only the vocals are ducked; the accompaniment stays as it is."""
     n = pcm.shape[1]
     t = t0 + np.arange(n) / SR
     evs, nxt = events.around(t0, t0 + n / SR)
@@ -215,7 +215,11 @@ def mix_audio(pcm, t0, events, duck_db=DUCK_DB):
         up = np.clip(1 - (t - (e + HOLD)) / RELEASE, 0, 1)
         w = np.minimum(0.5 - 0.5 * np.cos(np.pi * down), 0.5 - 0.5 * np.cos(np.pi * up))
         gain_db = np.minimum(gain_db, duck_db * w)
-    pcm *= 10 ** (gain_db / 20)
+    gain = 10 ** (gain_db / 20)
+    if vocals is not None and accomp is not None:
+        pcm[:] = accomp + vocals * gain
+    else:
+        pcm *= gain
     pcm += dub
     np.clip(pcm, -0.98, 0.98, out=pcm)
 
@@ -346,7 +350,22 @@ def main():
     ap.add_argument("--tag-corner", choices=["tl", "tr"])
     ap.add_argument("--duck-db", type=float, default=DUCK_DB,
                     help="how much the original is lowered under a dub, dB (-60 = mute)")
+    ap.add_argument("--vocals", help="separated vocals stem (48 kHz stereo 16-bit wav): duck only this under a dub")
+    ap.add_argument("--accomp", help="separated accompaniment stem (48 kHz stereo wav): plays unchanged")
     a = ap.parse_args()
+
+    vocals = accomp = None
+    if a.vocals and a.accomp:
+        import wave
+
+        def _stem(p):
+            with wave.open(str(p), "rb") as w:
+                if w.getnchannels() != 2 or w.getframerate() != SR or w.getsampwidth() != 2:
+                    raise SystemExit(f"{p}: need a 2-channel 16-bit {SR} Hz wav")
+                x = np.frombuffer(w.readframes(w.getnframes()), dtype=np.int16).reshape(-1, 2)
+            return np.ascontiguousarray(x.T.astype(np.float32) / 32768.0)
+
+        vocals, accomp = _stem(a.vocals), _stem(a.accomp)
 
     events = Events(a.events)
     events.poll()
@@ -419,7 +438,17 @@ def main():
             # audio for this tick: samples [s_out, s1) of the output = PT p0 + s / SR
             s1 = int(round((k + 1) * SR / float(fps)))
             pcm = source.audio(s_out, s1 - s_out)
-            mix_audio(pcm, p0 + s_out / SR, events, a.duck_db)
+            t0 = p0 + s_out / SR
+            if vocals is not None:
+                i0, n = int(round(t0 * SR)), s1 - s_out
+                voc, acc = np.zeros_like(pcm), np.zeros_like(pcm)
+                m = max(0, min(vocals.shape[1], i0 + n) - i0)
+                if m > 0:
+                    voc[:, :m] = vocals[:, i0:i0 + m]
+                    acc[:, :m] = accomp[:, i0:i0 + m]
+                mix_audio(pcm, t0, events, a.duck_db, voc, acc)
+            else:
+                mix_audio(pcm, t0, events, a.duck_db)
             of = av.AudioFrame.from_ndarray(np.ascontiguousarray(pcm), format="fltp", layout="stereo")
             of.sample_rate = SR
             fifo.write(of)

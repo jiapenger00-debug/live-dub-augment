@@ -14,7 +14,7 @@ if __name__ == "__main__":
         if isinstance(stream, io.TextIOWrapper):   # None when the process has no console or pipe
             stream.reconfigure(encoding="utf-8", errors="replace", line_buffering=True)
     modules = {"livedub.server", "livedub.asr", "livedub.ingest", "livedub.processor", "livedub.playout",
-               "yt_dlp", "streamlink"}
+               "livedub.export", "yt_dlp", "streamlink"}
     module = sys.argv.pop(1) if len(sys.argv) > 1 else "livedub.server"
     if module not in modules:
         sys.exit("未知的声影同传工作进程")

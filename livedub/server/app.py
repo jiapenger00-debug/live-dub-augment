@@ -519,17 +519,7 @@ async def start_export(name: str):
     if p is not None and p.poll() == 0 and out.is_file():
         return {"state": "done"}
     run = sess.RUNS / name
-    cfg = {}
-    try:
-        cfg = json.loads((run / "config.json").read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        pass
-    cmd = settings.python_argv("livedub.playout") + [str(run / "buf"), str(run / "events.jsonl"), str(out),
-           "--delay", str(cfg.get("delay_s", 10)), "--tag", str(cfg.get("tag", "AI 翻译配音"))]
-    for k, flag in (("sub_bottom", "--sub-bottom"), ("sub_box", "--sub-box"), ("tag_corner", "--tag-corner"),
-                    ("duck_db", "--duck-db")):
-        if cfg.get(k) is not None:
-            cmd += [flag, str(cfg[k])]
+    cmd = settings.python_argv("livedub.export") + [str(run), str(out)]
     log = open(run / "export.log", "wb")
     EXPORTS[name] = subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT, cwd=str(settings.ROOT))
     return {"state": "started"}

@@ -78,6 +78,11 @@ DEFAULTS = {
         "args": [],                      # extra arguments for dubsvc/server.py
         "vram_gb": 6.5,                  # roughly what it needs, for the free-memory warning
     },
+    "separator": {
+        "python": "{home}/venv-separator/bin/python",   # audio-separator venv (scripts/linux/setup_separator.sh)
+        "model_dir": "{home}/models/separator",
+        "model": "Kim_Vocal_2.onnx",     # "" = no vocal separation: the export ducks the whole original audio
+    },
     "mt": {
         "default": "index-9b",           # a key of livedub.mt.MODELS (or of "models" here)
         "gpu_layers": 999,
@@ -152,7 +157,7 @@ def get() -> dict:
             problem = (f"{e}现在用的是默认设置，改正后重启后端才会生效"
                        "（安装版：在任务管理器中结束 LiveDubBackend.exe，再重新打开声影同传）")
     home = s["linux"]["home"].rstrip("/")
-    for sec in ("asr", "dub"):
+    for sec in ("asr", "dub", "separator"):
         for k, v in s[sec].items():
             if isinstance(v, str):
                 s[sec][k] = v.replace("{home}", home)
