@@ -516,9 +516,32 @@ class Session:
         self.task = asyncio.create_task(self._start(cfg))
         return self.info
 
+    async def _pick_subtitle(self, cfg: dict):
+        """Prefer the video's own English subtitles (a sidecar file next to a local video, or the site's track via
+        yt-dlp) over transcribing the audio; fall back to ASR when there is none."""
+        if cfg.get("subtitle"):
+            return
+        src = str(cfg.get("src", ""))
+        sub = None
+        if src.startswith("http"):
+            sub = await asyncio.to_thread(ingest.fetch_subtitles, src, cfg.get("cookies"),
+                                          cfg.get("cookies_from_browser"), str(self.dir))
+        else:
+            for ext in (".srt", ".vtt"):
+                p = Path(src).with_suffix(ext)
+                if p.is_file():
+                    sub = p
+                    break
+        if sub:
+            cfg["subtitle"] = str(sub)
+            (self.dir / "config.json").write_text(json.dumps(cfg, ensure_ascii=False, indent=1), encoding="utf-8")
+            self.step(f"使用视频自带字幕：{Path(sub).name}")
+        else:
+            self.step("没有自带字幕，改用语音识别")
+
     async def _start(self, cfg: dict):
         try:
-            await self._ensure_services(cfg)
+            await asyncio.gather(self._pick_subtitle(cfg), self._ensure_services(cfg))
             if self.info["state"] != "starting":
                 return
             await asyncio.to_thread(self._launch, cfg)

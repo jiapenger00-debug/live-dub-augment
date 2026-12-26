@@ -15,25 +15,90 @@ from PIL import Image, ImageDraw, ImageFont
 from . import settings
 
 _CUE = re.compile(r"(\d{1,2}):(\d{2}):(\d{2})[.,](\d{1,3})\s*-->\s*(\d{1,2}):(\d{2}):(\d{2})[.,](\d{1,3})")
+_TAG = re.compile(r"<([^>]*)>")
+_STAMP = re.compile(r"^(\d{1,2}):(\d{2}):(\d{2})[.,](\d{1,3})$")
+
+
+def _secs(g):
+    h, m, s, ms = g
+    return int(h) * 3600 + int(m) * 60 + int(s) + int(ms.ljust(3, "0")[:3]) / 1000.0
+
+
+def _rolling_words(raw):
+    """YouTube's auto-caption VTT: every cue repeats the line already on screen; only the line with inline
+    <hh:mm:ss.mmm> times holds the new words. Returns [(start_s, word), ...] in time order."""
+    words, last_t = [], 0.0
+    for line in raw.splitlines():
+        m = _CUE.search(line)
+        if m:
+            last_t = _secs(m.groups()[:4])
+            continue
+        if "<" not in line:
+            continue
+        cur, pos = last_t, 0
+        for tag in _TAG.finditer(line):
+            seg = html.unescape(line[pos:tag.start()])
+            if seg.strip():
+                words += [(cur, w) for w in seg.split()]
+            t = _STAMP.match(tag.group(1))
+            if t:
+                cur = _secs(t.groups())
+            pos = tag.end()
+        seg = html.unescape(line[pos:])
+        if seg.strip():
+            words += [(cur, w) for w in seg.split()]
+    out = []
+    for t, w in words:
+        if out and out[-1][1] == w and abs(out[-1][0] - t) < 1e-3:
+            continue
+        out.append((t, w))
+    return out
+
+
+def _rolling_cues(raw, pause=1.2, max_s=12.0):
+    """Group the rolling word stream into sentence-like cues by pauses / a length cap (auto captions have no
+    punctuation)."""
+    words = _rolling_words(raw)
+    if not words:
+        return []
+    groups, cur = [], []
+    for t, w in words:
+        if w in (">>", ">>>"):      # the auto captions mark a speaker change with >>
+            if cur:
+                groups.append(cur)
+                cur = []
+            continue
+        if cur and (t - cur[-1][0] >= pause or t - cur[0][0] >= max_s):
+            groups.append(cur)
+            cur = []
+        cur.append((t, w))
+    if cur:
+        groups.append(cur)
+    cues = []
+    for i, g in enumerate(groups):
+        e = groups[i + 1][0][0] if i + 1 < len(groups) else g[-1][0] + 2.0
+        cues.append({"s": g[0][0], "e": max(e, g[-1][0] + 0.2),
+                     "text": html.unescape(" ".join(w for _, w in g))})
+    return cues
 
 
 def load_subtitle(path):
     """English cues from an .srt or .vtt file: [{'s': start_s, 'e': end_s, 'text': '...'}] sorted by start.
 
-    Tags (<i>, <font>, VTT voice spans) and entities are stripped; the lines of one cue are joined."""
+    Tags (<i>, <font>, VTT voice spans) and entities are stripped; the lines of one cue are joined. YouTube's
+    auto-caption VTT (rolling lines with inline word times) goes through _rolling_cues."""
     raw = Path(path).read_text(encoding="utf-8-sig", errors="replace")
-
-    def secs(g):
-        h, m, s, ms = g
-        return int(h) * 3600 + int(m) * 60 + int(s) + int(ms.ljust(3, "0")[:3]) / 1000.0
-
+    if re.search(r"<\d{1,2}:\d{2}:\d{2}[.,]\d", raw) or "<c>" in raw:
+        cues = _rolling_cues(raw)
+        if cues:
+            return cues
     cues, lines, i = [], raw.splitlines(), 0
     while i < len(lines):
         m = _CUE.search(lines[i])
         i += 1
         if not m:
             continue
-        s, e = secs(m.groups()[:4]), secs(m.groups()[4:])
+        s, e = _secs(m.groups()[:4]), _secs(m.groups()[4:])
         body = []
         while i < len(lines) and lines[i].strip() and "-->" not in lines[i] and not lines[i].strip().isdigit():
             body.append(lines[i].strip())

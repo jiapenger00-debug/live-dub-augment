@@ -121,6 +121,33 @@ def resolve(src, cookies, max_h=1080, cookies_from_browser=None):
     return urls[0], "True" in lines
 
 
+def fetch_subtitles(src, cookies, cookies_from_browser, out_dir, timeout=90):
+    """Try to download the video's own English subtitles (a human-made track first, else the auto captions) into
+    out_dir as a .vtt. Returns the path, or None when there is none (or the fetch failed): the run then falls back
+    to transcribing the audio."""
+    if not src.startswith("http"):
+        return None
+    out = Path(out_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    for extra in (["--write-subs"], ["--write-auto-subs"]):
+        for old in out.glob("subs*.vtt"):
+            old.unlink(missing_ok=True)
+        cmd = yt_dlp_argv(cookies, cookies_from_browser) + [
+            "--skip-download", "--sub-langs", "en.*,en", "--sub-format", "vtt", *extra,
+            "-o", str(out / "subs.%(ext)s"), src]
+        try:
+            r = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout)
+        except Exception as ex:
+            print(f"subtitle fetch failed: {ex}", flush=True)
+            return None
+        got = sorted(out.glob("subs*.vtt"))
+        if got and got[0].stat().st_size > 0:
+            return got[0]
+        if r.returncode != 0 and extra == ["--write-auto-subs"]:
+            print("subtitle fetch:", (r.stderr.strip().splitlines() or [""])[-1][:200], flush=True)
+    return None
+
+
 def stamp(stream, who):
     """Copy a child's stderr to ours, each line prefixed with wall time (ffmpeg's warnings carry none)."""
     for line in stream:
