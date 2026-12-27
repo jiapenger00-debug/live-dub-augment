@@ -110,9 +110,13 @@ class MiniMaxBackend:
             x = x[:, 0]
         return x.astype(np.float32), int(sr)
 
-    def synth(self, text, spk_ref, emo_ref=None, target_s=None, lang="zh", keep_ms=30, prompt_text=None):
+    def synth(self, text, spk_ref, emo_ref=None, target_s=None, lang="zh", keep_ms=30, prompt_text=None,
+              cached_voice=False):
         t0 = time.time()
-        vid = self._voice(spk_ref)
+        if cached_voice and self.cache:
+            vid = list(self.cache.values())[-1]   # reuse an already-cloned voice; no new clone charge
+        else:
+            vid = self._voice(spk_ref)
         # a freshly cloned voice takes a few seconds before /t2a_v2 accepts it ("voice not found"); a cached
         # voice that stayed unused for 7 days is deleted, so re-clone once and retry
         for attempt in range(6):
@@ -123,6 +127,8 @@ class MiniMaxBackend:
                 if "not found" not in str(ex) or attempt == 5:
                     raise
                 if attempt == 3:
+                    if cached_voice:
+                        raise
                     vid = self._voice(spk_ref, refresh=True)
                 else:
                     time.sleep(2)

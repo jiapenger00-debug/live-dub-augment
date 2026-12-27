@@ -31,7 +31,8 @@ export const live = reactive({
 export const rowMap = reactive(new Map<string, Row>());
 
 /** the start form (remembered per window) */
-export const form = reactive(load("form2", { preset: "default", src: "", delay: 30, dub: false, obs: false, mt_model: "" }));
+export const form = reactive(load("form2", { preset: "default", src: "", delay: 30, dub: false, obs: false, mt_model: "",
+  different_voices: false }));
 watch(form, () => save("form2", { ...form }), { deep: true });
 
 /** the in-app player: the program time it shows (null = nothing loaded), whether it follows the default delay, and

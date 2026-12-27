@@ -192,7 +192,7 @@ def worker():
             text = r["text"]
             lang = r.get("lang") or ("zhen" if re.search(r"[A-Za-z]", text) else "zh")
             o = eng.synth(text, r["spk_ref"], r.get("emo_ref"), target_s=r.get("target_s"), lang=lang,
-                          prompt_text=r.get("prompt_text"))
+                          prompt_text=r.get("prompt_text"), cached_voice=bool(r.get("cached_voice")))
             out = Path(r["out"])
             out.parent.mkdir(parents=True, exist_ok=True)
             sf.write(str(out), o["wav"], o["sr"], subtype="PCM_16")

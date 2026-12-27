@@ -387,7 +387,9 @@ def main():
     threading.Thread(target=ring.run, daemon=True).start()
     spk = Speakers(float(cfg.get("speaker_threshold", 0.25)))
     units, zh = [], []           # emitted units and their translations (context for the next ones)
-    need_long = settings.get().get("dub", {}).get("backend") == "minimax"   # cloud clone needs a >= 10 s reference
+    minimax = settings.get().get("dub", {}).get("backend") == "minimax"
+    different_voices = bool(cfg.get("different_voices"))   # per-speaker clone (new voice) or one cached voice
+    need_long = minimax and different_voices                # a cloud clone needs a >= 10 s reference
     dub_hold = {}                # spk -> units waiting for that reference
     pending, pending_since = [], None
     commit = None
@@ -488,7 +490,8 @@ def main():
                    "out": lpath(out_wav),
                    # the 0.5B VoxCPM needs the transcript of the prompt clip; emo_ref is this line's own
                    # English audio, so its ASR text (u["en"]) is that transcript. Any other ref has none.
-                   "prompt_text": u["en"] if emo_ref == emo else None}
+                   "prompt_text": u["en"] if emo_ref == emo else None,
+                   "cached_voice": minimax and not different_voices}
             deadline = anchor["T0"] + delay + (u["s"] - anchor["p0"]) - 1.0  # playout polls events every 0.5 s
             if is_vod:
                 # 点播没有直播那种实时截止，慢一点的配音（如 6 GB 卡上的 0.5B 模型）也要等到

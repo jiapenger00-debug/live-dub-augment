@@ -94,7 +94,8 @@ export interface MtModel {
   size?: number;       // what that download brings, in bytes (the model and llama-server, when both are missing)
 }
 
-export interface StartOpts { preset: string; src: string; delay: number; dub: boolean; obs: boolean; mt_model: string }
+export interface StartOpts { preset: string; src: string; delay: number; dub: boolean; obs: boolean; mt_model: string;
+  different_voices?: boolean }
 
 
 export interface SessionSummary {

@@ -482,7 +482,7 @@ class Session:
 
     async def start(self, preset: str = "default", src: str | None = None, delay: float | None = None,
                     dub: bool = True, obs: bool = False, mt_model: str | None = None,
-                    subtitle: str | None = None) -> dict:
+                    subtitle: str | None = None, different_voices: bool = False) -> dict:
         """src: a URL or a local video path (default: the preset's own). The preset brings the rest (glossary, names,
         hotwords, subtitle placement); delay, dub, obs and mt_model override it for this run. subtitle: an existing
         .srt/.vtt whose cues are translated instead of transcribing the audio."""
@@ -496,7 +496,8 @@ class Session:
         problem = source_problem(src)
         if problem:
             raise RuntimeError(problem)
-        cfg = dict(base, src=src, dub=bool(dub), obs=bool(obs), ahead=not obs)
+        cfg = dict(base, src=src, dub=bool(dub), obs=bool(obs), ahead=not obs,
+                   different_voices=bool(different_voices))
         if subtitle:
             sub = settings.path(subtitle)
             if not sub.is_file():

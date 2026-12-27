@@ -423,6 +423,7 @@ class StartReq(BaseModel):
     obs: bool = False               # also burn and push a stream for OBS (MediaMTX)
     mt_model: str | None = None
     subtitle: str | None = None     # an existing .srt/.vtt: translate its cues instead of transcribing the audio
+    different_voices: bool = False  # clone one voice per speaker; off = all speakers share a cached voice
 
 
 @app.post("/api/session/start")
@@ -430,7 +431,8 @@ async def start(req: StartReq):
     if req.delay is not None and not 10 <= req.delay <= 120:
         raise HTTPException(400, "延时要在 10 到 120 秒之间")
     try:
-        return await session.start(req.preset, req.src, req.delay, req.dub, req.obs, req.mt_model, req.subtitle)
+        return await session.start(req.preset, req.src, req.delay, req.dub, req.obs, req.mt_model, req.subtitle,
+                                   req.different_voices)
     except RuntimeError as e:
         raise HTTPException(409, str(e))
 

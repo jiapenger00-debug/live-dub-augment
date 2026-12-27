@@ -55,7 +55,8 @@ class VoxCPMBackend:
         self.v2 = "VoxCPM2" in type(self.m.tts_model).__name__
         self.steps, self.cfg, self.normalize = steps, cfg, normalize
 
-    def synth(self, text, spk_ref, emo_ref=None, target_s=None, lang="zh", keep_ms=30, prompt_text=None):
+    def synth(self, text, spk_ref, emo_ref=None, target_s=None, lang="zh", keep_ms=30, prompt_text=None,
+              cached_voice=False):
         t0 = time.time()
         kw = dict(text=text, cfg_value=self.cfg, inference_timesteps=self.steps, normalize=self.normalize,
                   denoise=False, retry_badcase=True, retry_badcase_max_times=2)
