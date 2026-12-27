@@ -45,6 +45,7 @@ export class DubMixer {
   private clips = new Map<string, Clip | "loading" | "failed">();
   private playing = new Map<string, AudioBufferSourceNode>();
   private started = new Set<string>();               // scheduled since the last seek / pause
+  private resetAt = 0;                               // performance.now() of the last seek / pause
   private session = "";
 
   constructor() {
@@ -104,6 +105,7 @@ export class DubMixer {
 
   /** stop every dub and lift the ducking (pause, seek, rate change) */
   stopAll() {
+    this.resetAt = performance.now();
     for (const n of this.playing.values()) { try { n.stop(); } catch { /* not started */ } }
     this.playing.clear();
     this.started.clear();
@@ -122,9 +124,11 @@ export class DubMixer {
       if (!c) continue;
       const next = rows[i + 1]?.pt0 ?? Infinity;
       const end = Math.min(r.pt0 + c.dur, next - 0.05);
-      regions.push([r.pt0, Math.max(r.pt1, end)]);
-      if (!on || this.started.has(r.key) || r.pt0 > pt + LOOKAHEAD || pt >= end - 0.05) continue;
       const into = Math.max(0, pt - r.pt0);        // a seek into the middle of a line starts its dub there
+      // a dub that only became ready after its line had started (late TTS) is skipped: the line keeps the original audio
+      const late = !this.started.has(r.key) && into > 0.4 && performance.now() - this.resetAt > 1500;
+      if (!late) regions.push([r.pt0, Math.max(r.pt1, end)]);
+      if (late || !on || this.started.has(r.key) || r.pt0 > pt + LOOKAHEAD || pt >= end - 0.05) continue;
       const when = now + Math.max(0, r.pt0 - pt);
       const node = this.ctx.createBufferSource(), g = this.ctx.createGain();
       node.buffer = c.buf;

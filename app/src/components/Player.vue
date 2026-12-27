@@ -10,7 +10,7 @@ import type { Anchor } from "../api/types";
 import { getMixer } from "../lib/dubAudio";
 import { clock } from "../lib/format";
 import { load, save } from "../lib/prefs";
-import type { Row } from "../lib/rows";
+import { SHORT_S, type Row } from "../lib/rows";
 import { live, player } from "../stores/live";
 import Icon from "./Icon.vue";
 
@@ -278,6 +278,11 @@ const line = computed(() => {
   while (lo < hi) { const m = (lo + hi + 1) >> 1; if (r[m].pt0 <= pt) lo = m; else hi = m - 1; }
   return r[lo].pt0 <= pt && pt < r[lo].pt1 ? r[lo] : null;
 });
+/** the line on screen is still waiting for its dub: the original audio plays instead */
+const dubPending = computed(() => {
+  const r = line.value;
+  return !!(props.running && props.dubOn && prefs.dub > 0 && r && r.pt1 - r.pt0 >= SHORT_S && !r.dub);
+});
 /** the Chinese line in rows of about ZH_ROW full-width characters (Latin letters count about half), broken at
  *  punctuation where it can be and never inside a Latin word: the cheapest split, where a row over ZH_ROW costs
  *  a lot, a break away from punctuation costs some, every row and unevenness cost a little */
@@ -352,6 +357,7 @@ function scrub(e: PointerEvent) { seekPT(ptFromEvent(e)); if (video.value?.pause
         <p v-if="prefs.subs !== 'zh' && line.en" class="en">{{ line.en }}</p>
       </div>
       <span v-if="props.running && !props.isLive && st.pt !== null && !ready(st.pt)" class="preparing">正在准备当前片段的字幕</span>
+      <span v-else-if="dubPending" class="preparing">配音还在生成，先用原声</span>
       <span v-if="subsLabel" class="osd">{{ subsLabel }}</span>
       <div v-if="veil" class="veil" :class="veil.kind">
         <template v-if="veil.kind === 'idle'"><slot name="idle" /></template>
