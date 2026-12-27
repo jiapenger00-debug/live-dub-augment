@@ -26,7 +26,7 @@ def _chrome_exe() -> str | None:
     return next((p for p in paths if Path(p).is_file()), None)
 
 
-def _cdp(port: int, method: str):
+def _cdp(port: int, method: str, params: dict | None = None):
     targets = json.load(urllib.request.urlopen(f"http://127.0.0.1:{port}/json", timeout=3))
     page = next((t for t in targets if t.get("type") == "page"), None)
     if page is None:
@@ -35,13 +35,18 @@ def _cdp(port: int, method: str):
 
     async def go():
         async with websockets.connect(page["webSocketDebuggerUrl"], max_size=128 * 1024 * 1024) as ws:
-            await ws.send(json.dumps({"id": 1, "method": method}))
+            await ws.send(json.dumps({"id": 1, "method": method, "params": params or {}}))
             while True:
                 msg = json.loads(await ws.recv())
                 if msg.get("id") == 1:
                     return msg.get("result", {})
 
     return asyncio.run(go())
+
+
+def _keep_alive(port: int):
+    """Reload the YouTube page so the browser itself refreshes its sign-in cookies."""
+    _cdp(port, "Page.navigate", {"url": "https://www.youtube.com/"})
 
 
 def netscape(cookies: list[dict]) -> str:
@@ -112,6 +117,12 @@ def keeper():
                     if attempt == 9:
                         break
                     time.sleep(2)
+            port = int((settings.get().get("youtube") or {}).get("cdp_port") or 0)
+            if port:
+                try:
+                    _keep_alive(port)      # reload YouTube so the browser itself refreshes the sign-in cookies
+                except Exception:
+                    pass
         except Exception:
             pass
         time.sleep(INTERVAL)
