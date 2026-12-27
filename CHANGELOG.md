@@ -2,6 +2,7 @@
 
 ## 未发布
 
+- 2026-12-27：YouTube cookies 不用再手动导出了：后端每 5 分钟从一个已登录的专用 Chrome 配置（`youtube.cdp_port` / `youtube.chrome_profile`）把 cookies 同步到 `youtube.cookies`（未登录的不覆盖）；Chrome 没开着会自动拉起。日志会在刷新时打「YouTube cookies 已从 Chrome 配置刷新」。
 - 2026-12-27：导出成片时改用人声分离：先把原声拆成人声和伴奏（audio-separator 的 Kim_Vocal_2，GPU），中文配音时只静音原声人声，背景音乐和音效原样保留；分离不了时回退到整条原声压低（`duck_db`）。新增 `separator` 设置和 `scripts/linux/setup_separator.sh`；导出命令改走 `livedub.export`。
 - 2026-12-27：中文配音时原声不再垫在下面：配音区间把原声从压低 15 dB 改为静音（-60 dB），画外句间的背景声照常保留；场景里的 `duck_db` 现在真正生效（也能设 -15 回到「同传式」压低原声），浏览器回放与导出成片保持一致。
 - 2026-12-26：链接下载在系统开着代理时不再卡在「正在连接视频源」：yt-dlp 会走 Windows 系统代理，而 ffmpeg 不会，导致直连被墙（YouTube 的 googlevideo 地址连不上）。现在 `settings.proxy_url()` 检测代理（环境变量优先，其次 Windows 系统代理），ingest 给 ffmpeg 加上 `-http_proxy`。同时 yt-dlp 升到 2026.12.12（修 YouTube 新播放器 JS 挑战）。

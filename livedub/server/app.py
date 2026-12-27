@@ -22,7 +22,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response, StreamingRes
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from .. import __version__, doctor, install, mt, mt_chat, settings
+from .. import __version__, doctor, install, mt, mt_chat, settings, youtube_auth
 from ..settings import ROOT
 from . import session as sess
 from .services import LABELS, Services, gpu_warnings, info as service_info, tail
@@ -66,6 +66,7 @@ async def after_window_closed():
 async def lifespan(app):
     global session
     session = sess.Session(services)
+    youtube_auth.start()
     task = asyncio.create_task(poll())
     yield
     task.cancel()

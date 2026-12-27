@@ -45,6 +45,8 @@ DEFAULTS = {
     "youtube": {
         "cookies": "",                   # a cookies.txt for sites that ask to sign in (YouTube's bot check)
         "cookies_from_browser": "",      # or read them from a browser: chrome, edge, firefox, ...
+        "cdp_port": 0,                   # DevTools port of a signed-in Chrome profile; cookies refresh from it
+        "chrome_profile": "",            # that Chrome profile's user-data dir (started automatically when needed)
     },
     "ports": {"asr": 8091, "mt": 8081, "dub": 8092, "omni": 8093, "rtmp": 1935},
     "linux": {

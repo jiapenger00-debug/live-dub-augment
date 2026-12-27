@@ -92,7 +92,8 @@ def test_youtube_sign_in_is_saved_and_checked(settings_file, tmp_path):
     assert youtube(cookies=f'"{cookies}"') == {"cookies": str(cookies), "cookies_from_browser": "", "cookies_found": True}
     assert app.settings.get()["youtube"]["cookies"] == str(cookies)   # the next session reads it without a restart
     assert youtube(cookies_from_browser=" Firefox:work ")["cookies_from_browser"] == "Firefox:work"   # a profile too
-    assert app.settings.get()["youtube"] == {"cookies": "", "cookies_from_browser": "Firefox:work"}
+    yt = app.settings.get()["youtube"]
+    assert yt["cookies"] == "" and yt["cookies_from_browser"] == "Firefox:work"
     assert "ports" not in settings_file.read_text(encoding="utf-8")   # only what was set goes into the file
 
 
