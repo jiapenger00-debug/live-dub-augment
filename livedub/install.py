@@ -500,7 +500,8 @@ def _script(j: Job):
     from .server import procs
     key, backend = j.key, settings.get()["dub"]["backend"]
     script = ("setup_asr.sh" if key == "asr-env" else
-              {"local": "setup_indextts.sh", "voxcpm": "setup_voxcpm.sh"}.get(backend, "setup_dub.sh"))
+              {"local": "setup_indextts.sh", "voxcpm": "setup_voxcpm.sh",
+               "minimax": "setup_voxcpm.sh"}.get(backend, "setup_dub.sh"))
     path = settings.RESOURCES / "scripts" / "linux" / script
     log = settings.logs_dir() / f"setup-{key}.log"
     argv = settings.linux_argv(f"export LIVEDUB_HOME={settings.sh(settings.get()['linux']['home'])}; "

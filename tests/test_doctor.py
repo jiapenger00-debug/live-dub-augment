@@ -51,3 +51,18 @@ def test_a_service_missing_on_the_linux_side_points_at_its_card(monkeypatch):
         with pytest.raises(RuntimeError) as e:
             start()
         assert f"「环境」页「{card}」" in str(e.value) and "docs/" not in str(e.value)
+
+
+def test_minimax_dubbing_checks_its_key_and_needs_no_local_model(monkeypatch, tmp_path):
+    dub = settings.get()["dub"]
+    monkeypatch.setitem(dub, "backend", "minimax")
+    monkeypatch.setitem(dub, "minimax_key", "")
+    monkeypatch.setattr(services, "linux_missing", lambda paths: [])
+    monkeypatch.setattr(doctor, "_gpu", dict)
+    item = next(i for i in doctor.checks() if i["label"].startswith("配音环境（MiniMax"))
+    assert not item["ok"] and "MiniMax API key" in item["detail"]
+    key = tmp_path / "minimax.json"
+    key.write_text('{"api_key": "x"}')
+    monkeypatch.setitem(dub, "minimax_key", str(key))
+    item = next(i for i in doctor.checks() if i["label"].startswith("配音环境（MiniMax"))
+    assert item["ok"] and "不占显存" in item["detail"]

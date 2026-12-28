@@ -15,6 +15,7 @@ dependencies = [
     "soundfile>=0.14.0",
     "streamlink>=7.0",
     "uvicorn>=0.54.0",
+    "websockets>=15",
     "yt-dlp[default]>=2026.11.23",
 ]
 

@@ -2,6 +2,7 @@
 
 ## 未发布
 
+- 2026-12-28：「环境」页和 doctor 的「配音环境」在 MiniMax 云端后端下不再显示本地模型路径和要求约 20 GB 显存安装提示，改为检查 MiniMax API key 文件并显示「云端，不占显存」；该模式下的配音环境安装也改为装云端所需的 WSL Python 环境（`setup_voxcpm.sh`），不再装本地 vLLM-Omni。
 - 2026-12-27：观看页新增「不同人不同音色」开关（默认关闭）。关闭时所有说话人共用已缓存的复刻音色，不再为每个新说话人新建音色（每个新音色首次合成收费）；开启时保持每个说话人单独复刻音色。
 - 2026-12-27：YouTube cookies 不用再手动导出了：后端每 5 分钟从一个已登录的专用 Chrome 配置（`youtube.cdp_port` / `youtube.chrome_profile`）把 cookies 同步到 `youtube.cookies`（未登录的不覆盖）；Chrome 没开着会自动拉起。日志会在刷新时打「YouTube cookies 已从 Chrome 配置刷新」。
 - 2026-12-27：导出成片时改用人声分离：先把原声拆成人声和伴奏（audio-separator 的 Kim_Vocal_2，GPU），中文配音时只静音原声人声，背景音乐和音效原样保留；分离不了时回退到整条原声压低（`duck_db`）。新增 `separator` 设置和 `scripts/linux/setup_separator.sh`；导出命令改走 `livedub.export`。

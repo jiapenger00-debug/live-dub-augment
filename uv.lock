@@ -451,6 +451,7 @@ dependencies = [
     { name = "soundfile" },
     { name = "streamlink" },
     { name = "uvicorn" },
+    { name = "websockets" },
     { name = "yt-dlp", extra = ["default"] },
 ]
 
@@ -473,6 +474,7 @@ requires-dist = [
     { name = "soundfile", specifier = ">=0.14.0" },
     { name = "streamlink", specifier = ">=7.0" },
     { name = "uvicorn", specifier = ">=0.54.0" },
+    { name = "websockets", specifier = ">=15" },
     { name = "yt-dlp", extras = ["default"], specifier = ">=2026.11.23" },
 ]
 
