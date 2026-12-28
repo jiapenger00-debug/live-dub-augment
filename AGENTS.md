@@ -59,7 +59,7 @@ Tauri 外壳 → 启动 Python 后端；后端托管 app/dist
 - 可重建工具、缓存和模型分别放 F:/Dev、F:/Cache、F:/Models；唯一数据不放 F:。
 
 ## 项目记忆
-- 10-10 06:57：自有代码采用 MIT；第三方衍生文件保留原许可；GitHub 为 h5box/live-dub。
+- 10-10 06:57：自有代码采用 MIT；第三方衍生文件保留原许可；GitHub 仓库为 jiapenger00-debug/live-dub-augment（参考 h5box/live-dub）。
 - 10-10 06:57：首次公开只发布当前快照，保留本地旧历史；后续发布沿公开分支继续。
 - 10-10 07:30：Windows 默认原生 ONNX 识别；保留 NeMo 热词方案；字幕优先、配音按需安装。
 - 10-10 07:36：点播提前处理并支持跳转优先；OBS 沿用实时处理；已生成字幕和时间范围保留。

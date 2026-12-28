@@ -8,18 +8,18 @@
 
 字幕、配音与画面逐句对齐 · 直播与点播均可使用
 
-> 本仓库是 [h5box/live-dub](https://github.com/h5box/live-dub)（声影同传）的增强版，在其 MIT 协议代码基础上修改而来。
-> 本版增加：VoxCPM-0.5B 配音（6 GB 显存可跑）、批量出片命令行、识别漏句修复等，详见 `git log` 与 `docs/dev/`。
+> 本项目参考并修改自 [h5box/live-dub](https://github.com/h5box/live-dub)（声影同传，MIT 许可）。
+> 主要增强：VoxCPM-0.5B 配音（6 GB 显存可跑）、批量出片命令行、识别漏句修复等，详见 `git log` 与 `docs/dev/`。
 
 
-[![Release](https://img.shields.io/github/v/release/h5box/live-dub?include_prereleases&label=release&color=246FD1)](https://github.com/h5box/live-dub/releases)
+[![Version](https://img.shields.io/github/v/tag/jiapenger00-debug/live-dub-augment?label=version&color=246FD1)](https://github.com/jiapenger00-debug/live-dub-augment/releases)
 [![License](https://img.shields.io/badge/license-MIT-246FD1)](LICENSE)
 ![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux-lightgrey)
 ![Python](https://img.shields.io/badge/Python-3.12%2B-3776AB?logo=python&logoColor=white)
 ![Vue](https://img.shields.io/badge/Vue-3-4FC08D?logo=vuedotjs&logoColor=white)
 ![Tauri](https://img.shields.io/badge/Tauri-2-24C8DB?logo=tauri&logoColor=white)
 
-[下载安装包](https://github.com/h5box/live-dub/releases) ·
+[下载安装包](https://github.com/jiapenger00-debug/live-dub-augment/releases) ·
 [安装文档](docs/安装.md) ·
 [工作原理](docs/原理.md) ·
 [配置说明](docs/配置.md) ·
@@ -110,7 +110,7 @@ flowchart LR
 
 ### Windows 安装包（推荐）
 
-1. 从 [GitHub Releases](https://github.com/h5box/live-dub/releases) 下载并运行安装程序。
+1. 从 [GitHub Releases](https://github.com/jiapenger00-debug/live-dub-augment/releases) 下载并运行安装程序。
 2. 打开程序，「观看」页会列出还缺少的组件，点击「全部下载」。不下载本地翻译模型时，在「环境」页的「翻译」中填写线上接口的
    API key。没有现成的视频，可以先用内置的英语测试视频试一下。
 
@@ -270,7 +270,6 @@ uv run python -m livedub.batch <输出目录> <视频或目录> [视频或目录
 
 | 环节 | 项目 |
 | --- | --- |
-| 上游 | [h5box/live-dub](https://github.com/h5box/live-dub)（声影同传，MIT）——本仓库的修改基于它 |
 | 识别 | [NVIDIA NeMo](https://github.com/NVIDIA/NeMo)（Parakeet、TitaNet）、[sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) |
 | 翻译 | [Index-Translate](https://huggingface.co/IndexTeam/Index-Translate-9B)、[llama.cpp](https://github.com/ggml-org/llama.cpp) |
 | 配音 | [IndexTTS](https://github.com/index-tts/index-tts)、[vLLM-Omni](https://github.com/vllm-project/vllm-omni)、[VoxCPM](https://github.com/OpenBMB/VoxCPM)（0.5B 后端） |
