@@ -107,7 +107,7 @@ const STATE = { starting: "准备中", running: "翻译中", stopping: "停止�
       </div>
       <div class="row2">
         <label class="switch"><input v-model="form.dub" type="checkbox" />中文配音</label>
-        <label class="switch" title="开启后每个说话人单独复刻一个音色（新音色首次合成收费）；关闭则共用已缓存的音色">
+        <label class="switch" title="开启后每个说话人单独复刻一个音色（新音色首次合成收费）；关闭则共用已缓存的音色（按说话人性别匹配）">
           <input v-model="form.different_voices" type="checkbox" :disabled="!form.dub" />不同人不同音色</label>
         <span>延时 {{ form.delay }} 秒</span>
         <span v-if="modelInfo">翻译 {{ modelInfo.label }}（{{ modelInfo.online ? "线上" : "本地" }}）</span>
