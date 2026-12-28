@@ -10,6 +10,7 @@ import os
 import subprocess
 import threading
 import time
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -24,6 +25,14 @@ def _chrome_exe() -> str | None:
              r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
              os.path.join(os.environ.get("LOCALAPPDATA", ""), "Google", "Chrome", "Application", "chrome.exe")]
     return next((p for p in paths if Path(p).is_file()), None)
+
+
+def _port_up(port: int) -> bool:
+    try:
+        urllib.request.urlopen(f"http://127.0.0.1:{port}/json/version", timeout=2).read()
+        return True
+    except Exception:
+        return False
 
 
 def _cdp(port: int, method: str, params: dict | None = None):
@@ -91,11 +100,8 @@ def _ensure_chrome() -> bool:
     port, profile = int(yt.get("cdp_port") or 0), yt.get("chrome_profile") or ""
     if not port or not profile:
         return False
-    try:
-        urllib.request.urlopen(f"http://127.0.0.1:{port}/json/version", timeout=2).read()
+    if _port_up(port):
         return False
-    except Exception:
-        pass
     exe = _chrome_exe()
     if not exe:
         return False
@@ -105,22 +111,44 @@ def _ensure_chrome() -> bool:
     return True
 
 
+def _is_youtube(src: str):
+    host = (urllib.parse.urlparse(src).hostname or "").lower()
+    return host == "youtu.be" or host == "youtube.com" or host.endswith(".youtube.com")
+
+
+def ensure(src: str) -> bool:
+    """Sync cookies before a session with a YouTube link starts; start the dedicated Chrome (minimized) if needed.
+    Starting the backend does NOT start Chrome: only an actual YouTube session does."""
+    yt = settings.get().get("youtube") or {}
+    port, profile = int(yt.get("cdp_port") or 0), yt.get("chrome_profile") or ""
+    if not port or not profile or not _is_youtube(src):
+        return False
+    try:
+        started = _ensure_chrome()
+        for attempt in range(10 if started else 1):
+            try:
+                sync_once()
+                return True
+            except Exception:
+                if attempt == 9:
+                    return False
+                time.sleep(2)          # Chrome takes a few seconds to open its DevTools port
+    except Exception:
+        return False
+    return False
+
+
 def keeper():
     while True:
         try:
-            started = _ensure_chrome()
-            for attempt in range(10 if started else 1):
+            port = int((settings.get().get("youtube") or {}).get("cdp_port") or 0)
+            if port and _port_up(port):        # only while the dedicated Chrome is open; never start it here
                 try:
                     sync_once()
-                    break
                 except Exception:
-                    if attempt == 9:
-                        break
-                    time.sleep(2)
-            port = int((settings.get().get("youtube") or {}).get("cdp_port") or 0)
-            if port:
+                    pass
                 try:
-                    _keep_alive(port)      # reload YouTube so the browser itself refreshes the sign-in cookies
+                    _keep_alive(port)          # reload YouTube so the browser itself refreshes the sign-in cookies
                 except Exception:
                     pass
         except Exception:

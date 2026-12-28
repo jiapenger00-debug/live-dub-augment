@@ -2,6 +2,7 @@
 
 ## 未发布
 
+- 2026-12-28：打开程序时不再自动打开 Chrome 访问 YouTube：只有开始一场 YouTube 链接的场次时，才按 `youtube.chrome_profile` 用最小化窗口拉起专用 Chrome 并同步 cookies；后台每 5 分钟只在这个 Chrome 开着时同步并刷新页面续期，其他网站不会启动 Chrome。
 - 2026-12-28：安装和使用文档补全云端路线：新增 `scripts/linux/setup_minimax.sh`（MiniMax 云端配音所需的轻量 Python 环境，不需要显卡）；README 与 `docs/安装.md` 写明 MiniMax 配音、DeepSeek 线上翻译、YouTube cookies 自动续期和导出成片的设置步骤与计费说明；`setup_voxcpm.sh` 支持指定模型（`openbmb/VoxCPM-0.5B`，6 GB 显存）；环境检查和「环境」页的配音安装对 MiniMax 后端改用新的轻量脚本。
 - 2026-12-28：README 和安装文档里的仓库、Release、安装包链接改为本仓库，只保留对 h5box/live-dub 的一行参考说明；移除上游的交流群 QQ 群号和二维码；README 徽章改为版本标签徽章（本仓库还没有 Release 时不再显示 no releases found）。
 - 2026-12-28：MiniMax 共用缓存音色（「不同人不同音色」关闭）时不再随便取最近的一个，而是按参考音频的基频区分男声/女声，优先用同性别的缓存音色；音色缓存记录了每个音色的性别（旧缓存文件仍可读），缓存音色被服务商删除时会顺延到下一个可用缓存音色。

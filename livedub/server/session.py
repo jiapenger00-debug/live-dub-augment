@@ -17,7 +17,7 @@ from pathlib import Path
 
 import psutil
 
-from .. import ingest, install, mt, mt_chat, settings
+from .. import ingest, install, mt, mt_chat, settings, youtube_auth
 from ..settings import ROOT
 from . import procs
 from .services import Services
@@ -558,6 +558,9 @@ class Session:
 
     async def _start(self, cfg: dict):
         try:
+            if str(cfg.get("src", "")).startswith("http"):
+                # sync YouTube cookies (starting the dedicated Chrome only for a YouTube link) before fetching
+                await asyncio.to_thread(youtube_auth.ensure, str(cfg.get("src", "")))
             await asyncio.gather(self._pick_subtitle(cfg), self._ensure_services(cfg))
             if self.info["state"] != "starting":
                 return
