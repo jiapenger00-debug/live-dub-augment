@@ -160,8 +160,11 @@ const STATE: Record<string, string> = { starting: "准备中", running: "翻译�
           <div class="dt">
             <h1 :title="info.title">{{ info.title }}</h1>
             <p class="meta">
-              {{ dayLabel(info.created) }} {{ hm(info.started ?? info.created) }}<template v-if="info.started && info.ended">–{{ hm(info.ended) }} · {{ span(info.ended - info.started) }}</template>
-              · 延时 {{ info.delay_s }} 秒 · {{ info.dub ? "中文配音" : "仅字幕" }} · 场景 {{ presetTitle }}
+              <span>{{ dayLabel(info.created) }} {{ hm(info.started ?? info.created) }}<template v-if="info.started && info.ended">–{{ hm(info.ended) }}</template></span>
+              <span v-if="info.started && info.ended">{{ span(info.ended - info.started) }}</span>
+              <span>延时 {{ info.delay_s }} 秒</span>
+              <span>{{ info.dub ? "中文配音" : "仅字幕" }}</span>
+              <span>场景 {{ presetTitle }}</span>
             </p>
           </div>
           <span v-if="info.state === 'failed'" class="chip critical"><Icon name="error" :size="12" />启动失败</span>
@@ -249,7 +252,8 @@ const STATE: Record<string, string> = { starting: "准备中", running: "翻译�
 .time { grid-row: span 2; color: var(--ink-2); font-size: 12.5px; padding-top: 1px; }
 .name { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .meta { display: flex; align-items: center; gap: 4px; font-size: 11.5px; color: var(--ink-3); white-space: nowrap; }
-.bad { color: var(--critical); }
+.bad { color: var(--critical-text); }
+/* unslop-anything-ignore status-dot: the dot sits beside the 翻译中 label */
 .air { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--onair); }
 .err, .none { padding: 16px 8px; font-size: 12px; color: var(--ink-3); }
 .pad { padding: 24px; text-align: center; }
@@ -260,7 +264,8 @@ const STATE: Record<string, string> = { starting: "准备中", running: "翻译�
 .dh { display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px 10px; }
 .dt { flex: 1; min-width: 0; }
 .dh h1 { font-size: 17px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dh .meta { margin-top: 3px; font-size: 12px; color: var(--ink-2); white-space: normal; }
+.dh .meta { margin-top: 3px; font-size: 12px; color: var(--ink-2); white-space: normal;
+  display: flex; flex-wrap: wrap; column-gap: 12px; row-gap: 2px; }
 .detail > .banner { margin: 0 16px 8px; }
 .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; padding: 0 16px; }
 .chartbox { padding: 12px 16px 8px; }

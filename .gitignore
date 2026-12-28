@@ -17,6 +17,7 @@ outputs/
 logs/
 .tmp/
 dist/
+.unslop-anything/
 
 # 权重与媒体大文件
 *.safetensors

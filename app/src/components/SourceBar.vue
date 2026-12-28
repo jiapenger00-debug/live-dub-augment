@@ -97,6 +97,7 @@ const STATE = { starting: "准备中", running: "翻译中", stopping: "停止�
         <label class="srcbox">
           <Icon :name="kind === 'file' ? 'film' : 'link'" :size="16" />
           <input v-model="form.src" class="input" spellcheck="false"
+                 aria-label="直播或视频链接，或本地视频路径"
                  placeholder="粘贴直播或视频链接（YouTube、m3u8 等），或输入本地视频路径" @keydown.enter="canStart && start()" />
         </label>
         <button v-if="inTauri" class="btn" @click="chooseFile"><Icon name="folder" :size="15" />选择视频</button>
@@ -177,6 +178,7 @@ const STATE = { starting: "准备中", running: "翻译中", stopping: "停止�
 .tally { display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 12px; border-radius: 15px;
   font-weight: 600; font-size: 13px; background: var(--surface-2); color: var(--ink-1); flex-shrink: 0; }
 .tally.running { background: var(--onair); color: #fff; }
+/* unslop-anything-ignore status-dot, decorative-pulse: the dot has the 翻译中 label beside it */
 .tally .dot { width: 8px; height: 8px; border-radius: 50%; background: #fff; animation: pulse 1.6s ease-in-out infinite; }
 .tally .ic { color: var(--accent); }
 .what { flex: 1; min-width: 0; }

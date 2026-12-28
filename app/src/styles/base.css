@@ -10,6 +10,8 @@ code, .mono { font-family: var(--mono); font-size: 12px; }
 .num { font-variant-numeric: tabular-nums; }
 .muted { color: var(--ink-3); }
 .dim { color: var(--ink-2); }
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 
 * { scrollbar-width: thin; scrollbar-color: var(--axis) transparent; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
@@ -28,7 +30,7 @@ code, .mono { font-family: var(--mono); font-size: 12px; }
 .btn:disabled { opacity: .45; cursor: default; }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .btn.primary:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); }
-.btn.danger { color: var(--critical); border-color: color-mix(in srgb, var(--critical) 45%, transparent); }
+.btn.danger { color: var(--critical-text); border-color: color-mix(in srgb, var(--critical) 45%, transparent); }
 .btn.danger:hover:not(:disabled) { background: var(--critical-soft); }
 .btn.danger.armed, .btn.danger.armed:hover:not(:disabled) { background: var(--critical); border-color: var(--critical); color: #fff; }
 .btn.ghost { background: transparent; border-color: transparent; color: var(--ink-2); }
@@ -57,6 +59,7 @@ code, .mono { font-family: var(--mono); font-size: 12px; }
 .switch { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; user-select: none; font-size: 13px; }
 .switch input { appearance: none; margin: 0; width: 32px; height: 18px; border-radius: 9px; position: relative;
   background: var(--surface-3); border: 1px solid var(--border-2); cursor: pointer; transition: background-color .15s; }
+/* unslop-anything-ignore status-dot: the knob is a control affordance, not a status indicator */
 .switch input::after { content: ""; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%;
   background: var(--ink-3); transition: transform .15s, background-color .15s; }
 .switch input:checked { background: var(--accent); border-color: var(--accent); }
@@ -96,3 +99,12 @@ code, .mono { font-family: var(--mono); font-size: 12px; }
 .spin { animation: spin 0.9s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @keyframes pulse { 50% { opacity: .35; } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

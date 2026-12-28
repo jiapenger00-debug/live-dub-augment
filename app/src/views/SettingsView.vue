@@ -24,6 +24,7 @@ const move = computed(() => downloads.value.move);
 const moving = computed(() => ["queued", "running"].includes(move.value?.state ?? ""));
 const movePct = computed(() => move.value?.total ? Math.min(100, Math.round((100 * move.value.done) / move.value.total)) : 0);
 const wsl = computed(() => (live.svcInfo?.dub?.where ?? "").includes("WSL"));
+const dubCloud = computed(() => /minimax|云/i.test(live.svcInfo?.dub?.what ?? ""));
 
 async function change() {
   msg.value = "";
@@ -112,7 +113,7 @@ onMounted(async () => {
         <Banner v-if="msg" tone="critical" class="gap">{{ msg }}</Banner>
         <ul class="notes">
           <li>更改后，已下载的模型会一起移到新位置；移动期间识别和翻译服务会先停止。</li>
-          <li v-if="wsl">配音环境安装在 WSL 中（约 20 GB），不在这个文件夹。</li>
+          <li v-if="wsl">配音环境安装在 WSL 中（{{ dubCloud ? "MiniMax 云端只需一个很小的 Python 环境" : "本地配音环境按后端约 10–20 GB" }}），不在这个文件夹。</li>
           <li v-if="dir?.elsewhere?.length">
             下列模型在 settings.json 中另行指定了位置，不计入「已下载」，更改下载位置时也不会移动：
             <ul class="other">
@@ -185,7 +186,7 @@ onMounted(async () => {
 .meta { margin-top: 8px; font-size: 12px; color: var(--ink-3); }
 .gap { margin-top: 10px; }
 .bar { height: 6px; border-radius: 3px; background: var(--surface-3); overflow: hidden; }
-.bar i { display: block; height: 100%; border-radius: 3px; background: var(--accent); transition: width .5s; }
+.bar i { display: block; height: 100%; border-radius: 3px; background: var(--accent); }
 .notes { margin: 10px 0 0; padding-left: 18px; font-size: 12px; line-height: 1.7; color: var(--ink-3); }
 .other { margin: 2px 0 0; padding-left: 16px; }
 .other code { margin-left: 8px; font-size: 11.5px; color: var(--ink-2); overflow-wrap: anywhere; }

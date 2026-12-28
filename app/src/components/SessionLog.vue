@@ -30,6 +30,7 @@ li .t { color: var(--ink-3); }
 li .m { word-break: break-all; }
 li.bad .m { color: var(--ink-1); }
 .badic { display: inline-block; vertical-align: -2px; margin-right: 4px; color: var(--critical); }
+/* unslop-anything-ignore decorative-pulse: the pulsing ellipsis marks the still-running line */
 li.last .m::after { content: " …"; animation: pulse 1.2s infinite; }
 .more { margin: -4px 0 6px -8px; }
 .none { font-size: 12px; color: var(--ink-3); }

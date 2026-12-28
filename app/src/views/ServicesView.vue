@@ -18,6 +18,8 @@ import { active, APP_VERSION, checkEnv, focusModel, form, live, nextModel, reloa
   staleBackend } from "../stores/live";
 
 const svc = (n: SvcName) => services.value?.[n];
+/** the dub backend can be the cloud MiniMax service instead of a local model */
+const dubCloud = computed(() => /minimax|云/i.test(live.svcInfo?.dub?.what ?? ""));
 const label = (key?: string | null) => live.models.find((m) => m.key === key)?.label ?? key ?? "";
 
 // ---- the environment check, split over the cards -------------------------------------------------------------
@@ -253,18 +255,18 @@ onMounted(() => { checkEnv(); loadProviders(); loadYoutube(); });
     <Fold id="f-dub" icon="voice" title="配音" sub="用原说话人的音色朗读中文译文（可选）" :open="isOpen('dub')"
           @update:open="opened.dub = $event">
       <template #aside>
-        <span class="where">本地</span>
+        <span class="where">{{ dubCloud ? "云端" : "本地" }}</span>
         <span v-if="lacks('dub')" class="chip"><Icon name="alert" :size="12" />{{ missing("dub") === "需要下载" ? "未安装" : "缺少组件" }}</span>
         <SvcState v-else :svc="svc('dub')" />
       </template>
       <div class="mode">
         <span class="ml">使用</span>
         <div class="seg" role="radiogroup" aria-label="配音方式">
-          <label class="on"><input type="radio" name="dub-mode" checked />本地</label>
-          <label class="na" title="暂不支持线上配音"><input type="radio" name="dub-mode" disabled />线上<small>暂不支持</small></label>
+          <label :class="{ on: !dubCloud, na: dubCloud }"><input type="radio" name="dub-mode" :checked="!dubCloud" disabled />本地</label>
+          <label :class="{ on: dubCloud, na: !dubCloud }"><input type="radio" name="dub-mode" :checked="dubCloud" disabled />线上<small v-if="!dubCloud">暂不支持</small></label>
         </div>
       </div>
-      <p class="what">{{ live.svcInfo?.dub?.what }}。开始观看时勾选「中文配音」才会用到；启动约需 1.5–3 分钟，建议提前启动。</p>
+      <p class="what">{{ dubCloud ? "MiniMax 云端配音（不占显存）" : live.svcInfo?.dub?.what }}。开始观看时勾选「中文配音」才会用到；{{ dubCloud ? "云端无需提前启动，开始后几秒就绪" : "启动约需 1.5–3 分钟，建议提前启动" }}。</p>
       <SvcPanel name="dub" :checks="checks('dub')" :startable="startable('dub')" />
     </Fold>
 
@@ -385,6 +387,7 @@ onMounted(() => { checkEnv(); loadProviders(); loadYoutube(); });
 .opt input { appearance: none; margin: 0; width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid var(--ink-3);
   display: grid; place-items: center; cursor: pointer; }
 .opt input:checked { border-color: var(--accent); }
+/* unslop-anything-ignore status-dot: a radio button's selected dot, not a status indicator */
 .opt input:checked::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
 .opt .nm { font-weight: 600; min-width: 0; }
 .opt .dt { margin-left: 10px; font-weight: 400; font-size: 12px; color: var(--ink-3); }

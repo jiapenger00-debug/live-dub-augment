@@ -85,11 +85,11 @@ const switchTo = (e: Event) => download(props.id, (e.target as HTMLSelectElement
 .src .select { height: 26px; width: auto; max-width: 230px; padding-left: 8px; font-size: 12px;
   background-position: calc(100% - 15px) 10px, calc(100% - 10px) 10px; }
 .bar { flex: 1; height: 6px; border-radius: 3px; background: var(--surface-3); overflow: hidden; }
-.bar i { display: block; height: 100%; border-radius: 3px; background: var(--accent); transition: width .5s; }
+.bar i { display: block; height: 100%; border-radius: 3px; background: var(--accent); }
 .bar.busy i { width: 30%; animation: slide 1.4s ease-in-out infinite; }
 @keyframes slide { from { transform: translateX(-100%); } to { transform: translateX(340%); } }
 @media (prefers-reduced-motion: reduce) { .bar.busy i { animation: none; width: 100%; opacity: .4; } }
 .ok { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--good-text); }
-.err { font-size: 12px; line-height: 1.6; color: var(--critical); overflow-wrap: anywhere; }
+.err { font-size: 12px; line-height: 1.6; color: var(--critical-text); overflow-wrap: anywhere; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 </style>

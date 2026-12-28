@@ -30,6 +30,6 @@ const pct = computed(() => (g.value.total_mb ? (100 * (g.value.used_mb ?? 0)) / 
 .lbl .ic { color: var(--ink-3); }
 .v { font-size: 12px; }
 .bar { height: 6px; border-radius: 3px; background: var(--surface-3); overflow: hidden; }
-.bar i { display: block; height: 100%; border-radius: 3px; background: var(--ink-2); transition: width .4s; }
+.bar i { display: block; height: 100%; border-radius: 3px; background: var(--ink-2); }
 .sub { font-size: 11.5px; color: var(--ink-3); }
 </style>

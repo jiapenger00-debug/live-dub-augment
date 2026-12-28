@@ -76,8 +76,9 @@ function online() {
 .row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; }
 .row > span { flex: 1; min-width: 0; }
 .bar { height: 5px; margin-top: 8px; border-radius: 3px; background: var(--surface-3); overflow: hidden; }
-.bar i { display: block; height: 100%; border-radius: 3px; background: var(--accent); transition: width .5s; }
+.bar i { display: block; height: 100%; border-radius: 3px; background: var(--accent); }
 .sub { margin-top: 4px; font-size: 12px; color: var(--ink-2); }
 .link { padding: 0; border: 0; background: none; font: inherit; color: var(--accent); cursor: pointer; }
+/* unslop-anything-ignore hover-no-focus: the shared :focus-visible outline in styles/base.css covers this button */
 .link:hover { text-decoration: underline; }
 </style>

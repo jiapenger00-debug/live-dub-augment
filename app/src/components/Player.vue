@@ -349,6 +349,7 @@ function scrub(e: PointerEvent) { seekPT(ptFromEvent(e)); if (video.value?.pause
 
 <template>
   <div ref="box" class="player" :class="{ fs: st.fs }">
+    <!-- unslop-anything-ignore clickable-div: pointer shortcut for play/pause; the bar buttons and Space do the same -->
     <div ref="screenEl" class="screen" @click="props.media && toggle()" @dblclick.prevent="fullscreen">
       <video ref="video" playsinline @pause="onPause" @play="mixer.resume()" @playing="onPlaying"
              @waiting="st.waiting = true" @seeking="onSeeking" @ended="onEnded" />
@@ -448,12 +449,15 @@ video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: con
 .track { position: absolute; left: 0; right: 0; top: 10px; height: 4px; border-radius: 2px; background: var(--surface-3); overflow: hidden; }
 .track .done { display: block; height: 100%; background: var(--accent); }
 .mark { position: absolute; top: 6px; width: 2px; height: 12px; margin-left: -1px; background: var(--onair); border-radius: 1px; }
+/* unslop-anything-ignore status-dot: scrubber handle, not a status marker */
 .thumb { position: absolute; top: 6px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: var(--accent);
   box-shadow: 0 0 0 2px var(--surface); }
 .tip { position: absolute; bottom: 26px; transform: translateX(-50%); padding: 2px 6px; border-radius: 4px; font-size: 11px;
   background: var(--ink-1); color: var(--plane); pointer-events: none; white-space: nowrap; }
 .live { gap: 6px; height: 26px; font-size: 12px; }
+/* unslop-anything-ignore status-dot: the dot has the 直播 label beside it */
 .live i { width: 7px; height: 7px; border-radius: 50%; background: var(--ink-3); }
+/* unslop-anything-ignore decorative-pulse: the pulse means the live session is following its schedule */
 .live.on i { background: var(--onair); animation: pulse 1.6s ease-in-out infinite; }
 .live .short { display: none; }
 .subsel { margin-left: auto; width: auto; height: 26px; padding: 0 24px 0 8px; font-size: 12px; background-position: calc(100% - 13px) 11px, calc(100% - 8px) 11px; }

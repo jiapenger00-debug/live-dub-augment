@@ -19,6 +19,12 @@ const gpuPct = computed(() => gpu.value.total_mb ? Math.min(100, (100 * (gpu.val
 const svcTrouble = computed(() => Object.values(live.status?.services ?? {}).some((s) => s.error) ||
   (live.doctor !== null && !live.doctor.ok));
 const starting = computed(() => ["starting", "stopping"].includes(session.value?.state ?? ""));
+/** the state dot's meaning, also said in words for screen readers */
+function badgeText(id: View) {
+  if (id === "live") return onAir.value ? "，正在翻译" : starting.value ? "，正在准备" : "";
+  if (id === "services" && svcTrouble.value) return "，有缺失组件或服务出错";
+  return "";
+}
 </script>
 
 <template>
@@ -28,7 +34,8 @@ const starting = computed(() => ["starting", "stopping"].includes(session.value?
     </div>
 
     <button v-for="it in items" :key="it.id" class="item" :class="{ on: view === it.id }"
-            :aria-current="view === it.id ? 'page' : undefined" @click="view = it.id">
+            :aria-current="view === it.id ? 'page' : undefined" :aria-label="it.label + badgeText(it.id)"
+            @click="view = it.id">
       <span class="ico">
         <Icon :name="it.icon" :size="20" />
         <i v-if="it.id === 'live' && onAir" class="badge air" title="正在翻译" />
@@ -65,8 +72,10 @@ const starting = computed(() => ["starting", "stopping"].includes(session.value?
 .item.on .lbl { color: var(--ink-1); font-weight: 600; }
 .ico { position: relative; display: grid; place-items: center; width: 24px; height: 24px; }
 .lbl { font-size: 11.5px; line-height: 1.2; }
+/* unslop-anything-ignore status-dot: a real state indicator, named by the button's aria-label and its title */
 .badge { position: absolute; top: -1px; right: -3px; width: 9px; height: 9px; border-radius: 50%;
   border: 2px solid var(--plane); }
+/* unslop-anything-ignore decorative-pulse: the pulse means the session is on air, not decoration */
 .badge.air { background: var(--onair); animation: pulse 1.6s ease-in-out infinite; }
 .badge.busy { background: var(--warning); }
 .badge.bad { background: var(--critical); }

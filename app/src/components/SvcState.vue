@@ -23,5 +23,6 @@ defineProps<{ svc?: Svc | null }>();
 .st.starting .ic, .st.stopping .ic { color: var(--accent); }
 .st.err { color: var(--ink-1); }
 .st.err .ic { color: var(--critical); }
+/* unslop-anything-ignore status-dot: the state text (未启动…) sits beside it */
 .off { width: 8px; height: 8px; margin: 0 2px; border-radius: 50%; border: 1.5px solid var(--ink-3); }
 </style>

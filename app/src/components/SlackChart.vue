@@ -123,6 +123,7 @@ const tipLeft = computed(() => (hover.value && hover.value.px > width.value - 17
       <span class="unit">单位：秒（完成时距播出）</span>
     </div>
     <div class="plot">
+      <!-- unslop-anything-ignore clickable-div: clicking the chart seeks; the subtitle list is the keyboard path -->
       <svg :width="width" :height="height" role="img"
            :aria-label="`余量：字幕 ${subVis.length} 句${dubOn ? `，配音 ${dubVis.length} 句` : ''}`"
            @pointermove="move" @pointerleave="hover = null" @click="hover && emit('pick', hover.key)">
