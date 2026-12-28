@@ -52,10 +52,10 @@
 | | 环节 | 说明 |
 | :---: | --- | --- |
 | 🎙️ | **识别** | NVIDIA Parakeet 英文识别，带词级时间戳，CPU 即可运行；TitaNet 声纹区分说话人 |
-| 🌐 | **翻译** | 本地 Index-Translate-9B（llama.cpp），或 DeepSeek 等任意 OpenAI 兼容接口 |
-| 🗣️ | **配音** | IndexTTS-2.5 以每位说话人的原声为参考，按原句时长合成中文 |
+| 🌐 | **翻译** | 线上 DeepSeek 等 OpenAI 兼容接口（轻量、按量计费），或本地 Index-Translate-9B（llama.cpp） |
+| 🗣️ | **配音** | MiniMax 云端 API（不占显存、按量计费）或本地 IndexTTS-2.5 / VoxCPM（NVIDIA 显卡）：以说话人原声为参考合成中文，按原句时长对齐；「不同人不同音色」可切换为每个说话人单独克隆 |
 | 📺 | **播放** | 字幕叠加在画面上，可切换中英 / 仅中文 / 仅原文 / 关闭；中文配音时原声自动静音（句间原声照常播放）；支持暂停、回看和点击字幕跳转 |
-| 🗂️ | **历史** | 回放保留的视频、从上次位置继续，导出中文、原文或双语 SRT |
+| 🗂️ | **历史** | 回放保留的视频、从上次位置继续，导出中文、原文或双语 SRT，以及带字幕和配音的 mp4 成片 |
 | 📡 | **OBS 输出** | 可选，将带字幕和配音的画面输出到本机 OBS |
 
 <p align="center"><img src="docs/media/app.webp" width="860" alt="观看页：左边是叠着中英字幕的画面，右边逐句列出原文、译文和配音状态"></p>
@@ -99,24 +99,26 @@ flowchart LR
 | 使用方式 | 硬件 | 磁盘 |
 | --- | --- | --- |
 | 中文字幕（线上翻译） | 4 核以上 CPU，16 GB 内存 | 原生识别模型约 0.8 GB；NeMo 识别环境约 6 GB |
+| + 中文配音（MiniMax 云端） | 同上，不需要独立显卡 | WSL 2（Linux 不需要）；Python 环境约 0.5 GB；配音按量计费 |
 | + 本地翻译 | NVIDIA 显卡，约 5 GB 显存 | 翻译模型约 5.5 GB |
-| + 中文配音 | NVIDIA 显卡，约 6.5 GB 显存 | 配音环境约 20 GB |
+| + 本地配音（IndexTTS-2.5） | NVIDIA 显卡，约 6.5 GB 显存 | 配音环境约 20 GB |
+| + 本地配音（VoxCPM-0.5B） | NVIDIA 显卡，约 6 GB 显存 | 环境与模型约 10 GB |
 
-- Windows 默认使用原生 ONNX 识别，无需 WSL；Linux 默认使用 NeMo。
-- 本地翻译与配音同时开启约需 12 GB 显存，另需为系统和播放器预留余量。
-- 开发与实测环境为 Windows 11 + WSL 2（Ubuntu 22.04）+ RTX 5060 Ti 16 GB。Linux 可运行同一套代码，但测试较少。
+- Windows 默认使用原生 ONNX 识别，无需 WSL；Linux 默认使用 NeMo。中文配音的配音服务跑在 WSL 里（Linux 上就是本机）。
+- 本地翻译与本地配音同时开启约需 12 GB 显存，另需为系统和播放器预留余量。
+- 开发与实测环境为 Windows 11 + WSL 2（Ubuntu 22.04）+ RTX 2060 6 GB。Linux 可运行同一套代码，但测试较少。
 
 ## 安装
 
 ### Windows 安装包（推荐）
 
-1. 从 [GitHub Releases](https://github.com/jiapenger00-debug/live-dub-augment/releases) 下载并运行安装程序。
+1. 从 [GitHub Releases](https://github.com/jiapenger00-debug/live-dub-augment/releases) 下载并运行安装程序（仓库还没有 Release 时请用下面的「从源码运行」）。
 2. 打开程序，「观看」页会列出还缺少的组件，点击「全部下载」。不下载本地翻译模型时，在「环境」页的「翻译」中填写线上接口的
    API key。没有现成的视频，可以先用内置的英语测试视频试一下。
 
 > [!TIP]
 > 仅使用字幕时，不需要 Python、Node.js、WSL 或独立显卡；线上翻译按接口服务商的价格计费，模型的下载位置可在「设置」中更改。
-> 原音色配音为可选组件，需要 NVIDIA 显卡和 WSL 2。
+> 原音色配音为可选组件：本地配音需要 NVIDIA 显卡和 WSL 2；MiniMax 云端配音只要 WSL 2，不占显存、按量计费。
 
 ### 从源码运行
 
@@ -163,10 +165,13 @@ uv run python -m livedub.doctor
    ```
 
 5. 翻译（二选一）：
-   - 本地：`uv run python -m livedub.install model:index-9b`，下载 Index-Translate-9B 和 llama.cpp 服务端，约 5.5 GB；
-   - 线上：暂时跳过，启动程序后在「环境」页填写 DeepSeek 或其他 OpenAI 兼容接口的 API key。
+   - 线上（推荐，轻量）：启动程序后在「环境」页的「翻译」中填写 DeepSeek 或其他 OpenAI 兼容接口的 API key；不用下载本地翻译模型，按量计费；
+   - 本地：`uv run python -m livedub.install model:index-9b`，下载 Index-Translate-9B 和 llama.cpp 服务端，约 5.5 GB，需要约 5 GB 显存。
 
-6. 中文配音（可选，约 20 GB）：`wsl -e bash scripts/linux/setup_dub.sh`
+6. 中文配音（可选，二选一）：
+   - MiniMax 云端（轻量，不占显存）：`wsl -e bash scripts/linux/setup_minimax.sh`，把 MiniMax 的 API key 写进 `.secret/minimax.json`（内容 `{"api_key": "..."}`），再在 `settings.json` 写
+     `"dub": {"backend": "minimax", "python": "{home}/venv-dub/bin/python", "minimax_key": ".secret/minimax.json"}`。按量计费，克隆新音色另收费，详见 [docs/安装.md](docs/安装.md)；
+   - 本地（需要 NVIDIA 显卡）：`wsl -e bash scripts/linux/setup_dub.sh`（IndexTTS-2.5，约 20 GB、6.5 GB 显存）；6 GB 显存可用 VoxCPM：`wsl -e bash scripts/linux/setup_voxcpm.sh openbmb/VoxCPM-0.5B`，再在 `settings.json` 把 `dub.backend` 设为 `"voxcpm"`、`dub.python` 设为 `"{home}/venv-voxcpm/bin/python"`、`dub.voxcpm_model` 设为 `"{home}/models/VoxCPM-0.5B"`。
 
 7. 输出到 OBS（可选）：`uv run python -m livedub.install mediamtx`
 
@@ -220,6 +225,8 @@ cd ..
    播放时可暂停、拖动进度、点击字幕跳转；直播可点击「回到直播位置」恢复按设定延时播放。
 4. 「历史」页可回放保留的视频、从上次位置继续、导出中文／原文／双语 SRT，也可查看占用空间、清理缓存（还留着视频或配音缓存时）或删除整场记录。
    清理缓存会保留字幕和统计；删除记录会移除该场的全部文件。两项操作都需要确认。
+5. 「不同人不同音色」在勾选中文配音后可用：默认关闭，所有说话人共用 MiniMax 已缓存的音色（按参考音频的男声/女声匹配，不会新建音色）；打开后每个说话人单独复刻一个音色（新音色首次合成收费）。本地配音后端按说话人原声逐句合成，不受这个开关影响。
+6. 「历史」页的「导出视频」把一场已结束的录像导出成带字幕和中文配音的 mp4；装了人声分离环境后只静音原声人声、保留背景音乐和音效，否则整条原声一起压低。只有视频分段还在的场次能导出（最近 `keep_media_runs` 场保留分段），人声分离环境的安装见 [docs/安装.md](docs/安装.md)。
 
 快捷键：<kbd>Space</kbd> 暂停 · <kbd>←</kbd> <kbd>→</kbd> 快退 / 快进 5 秒 · <kbd>A</kbd> <kbd>D</kbd> 上一句 / 下一句 · <kbd>C</kbd> 切换字幕 · <kbd>F</kbd> 全屏
 

@@ -156,19 +156,23 @@ def checks() -> list[dict]:
             parts.append("缺少：MiniMax API key 文件")
         ok = not parts
         name = "配音环境（MiniMax 云端" + ("，失败时用 VoxCPM" if d.get("fallback") == "voxcpm" else "") + "）"
+        script = "setup_voxcpm.sh" if d.get("fallback") == "voxcpm" else "setup_minimax.sh"
         fix = ("" if ok else
                "在 settings.json 的 dub.minimax_key 填写写有 MiniMax API key 的 JSON 文件（放 .secret/）"
                if not key_ok else
-               f"在项目目录运行 `{LINUX_RUN} scripts/linux/setup_voxcpm.sh`" if err is None else
+               f"在项目目录运行 `{LINUX_RUN} scripts/linux/{script}`" if err is None else
                f"需要先完成「{side} 环境」一项")
         out.append(item(g, name, ok, (d.get("minimax_model") or "speech-2.8-turbo") + "，不占显存" if ok else "；".join(parts),
                         fix, "optional", "dub" if err is None else ""))
     else:
         dub_ok = err is None and not missing & set(dub_keys)
         script = {"omni": "setup_dub.sh", "local": "setup_indextts.sh"}.get(d["backend"], "setup_voxcpm.sh")
+        hint = ("（环境与模型约 10 GB，需要 NVIDIA 显卡）" if d["backend"] == "voxcpm" else
+                f"（约 20 GB，需要 NVIDIA 显卡和约 {d['vram_gb']:g} GB 显存）")
         out.append(item(g, f"配音环境（{d['backend']}）", dub_ok,
-                        d["model"] if dub_ok else lacks({k: labels[k] for k in dub_keys}),
-                        f"在项目目录运行 `{LINUX_RUN} scripts/linux/{script}`（约 20 GB，需要 NVIDIA 显卡和约 {d['vram_gb']:g} GB 显存）"
+                        (d["voxcpm_model"] if d["backend"] == "voxcpm" else d["model"]) if dub_ok
+                        else lacks({k: labels[k] for k in dub_keys}),
+                        f"在项目目录运行 `{LINUX_RUN} scripts/linux/{script}`{hint}"
                         if err is None else f"需要先完成「{side} 环境」一项", "optional", "dub" if err is None else ""))
 
     g = "OBS 输出（可选）"

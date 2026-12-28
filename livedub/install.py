@@ -498,10 +498,14 @@ def _script(j: Job):
     import psutil
 
     from .server import procs
-    key, backend = j.key, settings.get()["dub"]["backend"]
-    script = ("setup_asr.sh" if key == "asr-env" else
-              {"local": "setup_indextts.sh", "voxcpm": "setup_voxcpm.sh",
-               "minimax": "setup_voxcpm.sh"}.get(backend, "setup_dub.sh"))
+    key, dub = j.key, settings.get()["dub"]
+    backend = dub["backend"]
+    if key == "asr-env":
+        script = "setup_asr.sh"
+    elif backend == "minimax":
+        script = "setup_voxcpm.sh" if dub.get("fallback") == "voxcpm" else "setup_minimax.sh"
+    else:
+        script = {"local": "setup_indextts.sh", "voxcpm": "setup_voxcpm.sh"}.get(backend, "setup_dub.sh")
     path = settings.RESOURCES / "scripts" / "linux" / script
     log = settings.logs_dir() / f"setup-{key}.log"
     argv = settings.linux_argv(f"export LIVEDUB_HOME={settings.sh(settings.get()['linux']['home'])}; "
