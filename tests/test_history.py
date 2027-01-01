@@ -46,6 +46,18 @@ def _runs(root, names):
         (root / n / "events.jsonl").write_text("{}\n", encoding="utf-8")
 
 
+def test_a_link_session_takes_the_parsed_title(run, monkeypatch):
+    import asyncio
+
+    monkeypatch.setattr(session.ingest, "fetch_title", lambda *a, **k: "真正的视频标题")
+    current = session.Session(None)
+    src = "https://www.youtube.com/watch?v=x"
+    current.dir, current.info = run, {"name": run.name, "title": src, "src": src, "state": "starting", "log": []}
+    asyncio.run(current._pick_title({"src": src, "cookies": None}))
+    assert current.info["title"] == "真正的视频标题"
+    assert json.loads((run / "run.json").read_text(encoding="utf-8"))["title"] == "真正的视频标题"
+
+
 def test_prune_keeps_media_of_newest_runs(run):
     _runs(run.parent, ["20261011-a", "20261012-b"])
     session.prune_media(2)

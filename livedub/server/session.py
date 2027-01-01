@@ -556,12 +556,22 @@ class Session:
         else:
             self.step("没有自带字幕，改用语音识别")
 
+    async def _pick_title(self, cfg: dict):
+        """Replace a link's raw URL with the title yt-dlp reads from it (the history entry and the page header show it)."""
+        src = str(cfg.get("src", ""))
+        if not src.startswith("http") or not self.info or self.info.get("title") != src:
+            return
+        title = await asyncio.to_thread(ingest.fetch_title, src, cfg.get("cookies"), cfg.get("cookies_from_browser"))
+        if title and self.info.get("title") == src:
+            self.info["title"] = title
+            self.step(f"视频标题：{title}")
+
     async def _start(self, cfg: dict):
         try:
             if str(cfg.get("src", "")).startswith("http"):
                 # sync YouTube cookies (starting the dedicated Chrome only for a YouTube link) before fetching
                 await asyncio.to_thread(youtube_auth.ensure, str(cfg.get("src", "")))
-            await asyncio.gather(self._pick_subtitle(cfg), self._ensure_services(cfg))
+            await asyncio.gather(self._pick_title(cfg), self._pick_subtitle(cfg), self._ensure_services(cfg))
             if self.info["state"] != "starting":
                 return
             await asyncio.to_thread(self._launch, cfg)

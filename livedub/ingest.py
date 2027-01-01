@@ -121,6 +121,23 @@ def resolve(src, cookies, max_h=1080, cookies_from_browser=None):
     return urls[0], "True" in lines
 
 
+def fetch_title(src, cookies=None, cookies_from_browser=None, timeout=30):
+    """The link's own title from yt-dlp, or None when it cannot be read (the run then keeps the URL as its title)."""
+    if not src.startswith("http"):
+        return None
+    cmd = yt_dlp_argv(cookies, cookies_from_browser) + ["--skip-download", "--print", "title", src]
+    try:
+        r = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout)
+    except Exception:
+        return None
+    if r.returncode != 0:
+        return None
+    for line in r.stdout.splitlines():
+        if line.strip():
+            return line.strip()[:200]
+    return None
+
+
 def fetch_subtitles(src, cookies, cookies_from_browser, out_dir, timeout=90):
     """Try to download the video's own English subtitles (a human-made track first, else the auto captions) into
     out_dir as a .vtt. Returns the path, or None when there is none (or the fetch failed): the run then falls back
