@@ -168,35 +168,41 @@ onMounted(async () => {
 </template>
 
 <style scoped>
-.view { height: 100%; overflow-y: auto; padding: 20px 24px 28px; display: flex; flex-direction: column; gap: 12px; }
-.ph { margin-bottom: 4px; }
-.ph h1 { font-size: 20px; font-weight: 600; }
-.sec { padding: 16px 18px 18px; max-width: 820px; }
-.sec h2 { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; }
-.sec h2 .ic { color: var(--ink-2); }
+.view { height: 100%; overflow-y: auto; padding: 18px 28px 32px; display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 0 44px; align-items: start; align-content: start;
+  width: 100%; max-width: 1120px; margin: 0 auto; }
+.ph { grid-column: 1 / -1; margin: 0 0 4px; padding-bottom: 14px; }
+.ph h1 { font: 600 22px/1.2 var(--font-display); }
+.sec { padding: 14px 0 18px; border-top: 1px solid var(--border); max-width: none; }
+.sec h2 { display: flex; align-items: center; gap: 8px; font: 600 14px/1.3 var(--font-display); }
+.sec h2 .ic { color: var(--ink-3); }
 .part { margin-top: 12px; }
 .part + .part { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border); }
 .part h3 { font-size: 13px; font-weight: 600; }
 .what { margin-top: 4px; font-size: 12.5px; color: var(--ink-2); }
 .path { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
-.path .p { flex: 1; min-width: 0; height: 36px; display: flex; align-items: center; padding: 0 12px;
-  border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-2); font-size: 12.5px;
+.path .p { flex: 1; min-width: 0; height: 34px; display: flex; align-items: center; padding: 0 10px;
+  border: 1px solid var(--border); border-radius: 3px; background: var(--surface-2); font-size: 12px;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .path .input { flex: 1; min-width: 0; }
 .meta { margin-top: 8px; font-size: 12px; color: var(--ink-3); }
 .gap { margin-top: 10px; }
-.bar { height: 6px; border-radius: 3px; background: var(--surface-3); overflow: hidden; }
-.bar i { display: block; height: 100%; border-radius: 3px; background: var(--accent); }
-.notes { margin: 10px 0 0; padding-left: 18px; font-size: 12px; line-height: 1.7; color: var(--ink-3); }
+.bar { height: 5px; border-radius: 0; background: var(--surface-3); overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--accent); }
+.notes { margin: 10px 0 0; padding-left: 16px; font-size: 12px; line-height: 1.7; color: var(--ink-3); }
 .other { margin: 2px 0 0; padding-left: 16px; }
 .other code { margin-left: 8px; font-size: 11.5px; color: var(--ink-2); overflow-wrap: anywhere; }
 .row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin-top: 10px; }
 .sp { flex: 1; }
 .keep { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 12.5px; color: var(--ink-2); }
-.keep .select { width: auto; height: 30px; padding-left: 10px; background-position: calc(100% - 15px) 12px, calc(100% - 10px) 12px; }
+.keep .select { width: auto; height: 30px; padding-left: 10px; background-position: calc(100% - 14px) 12px, calc(100% - 9px) 12px; }
 .confirm { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
 .confirm > span:first-child { flex: 1; min-width: 240px; }
 .confirm .acts { display: inline-flex; gap: 6px; }
 .switch { font-size: 13px; }
 .sec .switch + .what { margin-top: 6px; }
+@media (max-width: 1040px) {
+  .view { grid-template-columns: minmax(0, 1fr); }
+  .ph { grid-column: auto; }
+}
 </style>

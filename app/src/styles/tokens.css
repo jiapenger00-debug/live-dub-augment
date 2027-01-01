@@ -4,10 +4,10 @@
 :root {
   color-scheme: light dark;
 
-  --plane: light-dark(#f9f9f7, #0d0d0d);        /* window background */
-  --surface: light-dark(#fcfcfb, #1a1a19);      /* cards, chart surface */
-  --surface-2: light-dark(#f2f1ed, #232321);    /* wells, hover */
-  --surface-3: light-dark(#e8e7e1, #2c2c2a);    /* pressed, selected */
+  --plane: light-dark(#f4f3ef, #0e0e0e);        /* window background */
+  --surface: light-dark(#fbfbf9, #161615);      /* panels, chart surface */
+  --surface-2: light-dark(#edece7, #1f1f1d);    /* wells, hover */
+  --surface-3: light-dark(#e3e1db, #292927);    /* pressed, selected */
   --ink-1: light-dark(#0b0b0b, #ffffff);
   --ink-2: light-dark(#52514e, #c3c2b7);
   --ink-3: light-dark(#6b6a65, #9b9a93);
@@ -42,10 +42,12 @@
 
   --font: "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", "PingFang SC", "Noto Sans CJK SC",
           "Noto Sans SC", system-ui, sans-serif;
+  --font-display: "Segoe UI Variable Display", "Segoe UI", "Microsoft YaHei UI", "PingFang SC", "Noto Sans CJK SC",
+          system-ui, sans-serif;
   --mono: "Cascadia Mono", "Cascadia Code", Consolas, ui-monospace, "Noto Sans Mono CJK SC", monospace;
-  --radius: 10px;
-  --radius-sm: 6px;
-  --gap: 12px;
+  --radius: 6px;
+  --radius-sm: 4px;
+  --gap: 14px;
 }
 :root[data-theme="light"] { color-scheme: light; }
 :root[data-theme="dark"] { color-scheme: dark; }

@@ -4,6 +4,7 @@ body {
   margin: 0; background: var(--plane); color: var(--ink-1);
   font: 13px/1.5 var(--font); -webkit-font-smoothing: antialiased;
   overflow: hidden;
+  font-feature-settings: "ss01", "cv05";
 }
 h1, h2, h3, p { margin: 0; }
 code, .mono { font-family: var(--mono); font-size: 12px; }
@@ -20,9 +21,9 @@ code, .mono { font-family: var(--mono); font-size: 12px; }
 /* ---- buttons ---------------------------------------------------------------------------------------- */
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-  height: 32px; padding: 0 12px; border-radius: var(--radius-sm);
-  font: 500 13px/1 var(--font); white-space: nowrap; cursor: pointer; text-decoration: none;
-  color: var(--ink-1); background: var(--surface); border: 1px solid var(--border-2);
+  height: 32px; padding: 0 11px; border-radius: var(--radius-sm);
+  font: 500 12.5px/1 var(--font); white-space: nowrap; cursor: pointer; text-decoration: none;
+  color: var(--ink-1); background: transparent; border: 1px solid var(--border-2);
   transition: background-color .12s, border-color .12s, color .12s;
 }
 .btn:hover:not(:disabled) { background: var(--surface-2); }
@@ -35,8 +36,8 @@ code, .mono { font-family: var(--mono); font-size: 12px; }
 .btn.danger.armed, .btn.danger.armed:hover:not(:disabled) { background: var(--critical); border-color: var(--critical); color: #fff; }
 .btn.ghost { background: transparent; border-color: transparent; color: var(--ink-2); }
 .btn.ghost:hover:not(:disabled) { background: var(--surface-2); color: var(--ink-1); }
-.btn.sm { height: 26px; padding: 0 9px; font-size: 12px; gap: 4px; }
-.btn.lg { height: 40px; padding: 0 20px; font-size: 14px; font-weight: 600; }
+.btn.sm { height: 26px; padding: 0 8px; font-size: 12px; gap: 4px; }
+.btn.lg { height: 38px; padding: 0 18px; font-size: 13.5px; font-weight: 600; }
 .btn.icon { width: 32px; padding: 0; }
 .btn.sm.icon { width: 26px; }
 
@@ -44,16 +45,16 @@ code, .mono { font-family: var(--mono); font-size: 12px; }
 .field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
 .field > span { font-size: 12px; color: var(--ink-2); }
 .input, .select {
-  height: 36px; width: 100%; padding: 0 10px; border-radius: var(--radius-sm);
+  height: 34px; width: 100%; padding: 0 10px; border-radius: var(--radius-sm);
   font: 13px var(--font); color: var(--ink-1); background: var(--surface);
   border: 1px solid var(--border-2); outline: none;
 }
-.input:focus, .select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.input:focus, .select:focus { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
 .input:disabled, .select:disabled { opacity: .55; }
-.select { appearance: none; padding-right: 30px; cursor: pointer;
+.select { appearance: none; padding-right: 28px; cursor: pointer;
   background-image: linear-gradient(45deg, transparent 50%, var(--ink-3) 50%),
                     linear-gradient(135deg, var(--ink-3) 50%, transparent 50%);
-  background-position: calc(100% - 15px) 15px, calc(100% - 10px) 15px;
+  background-position: calc(100% - 14px) 14px, calc(100% - 9px) 14px;
   background-size: 5px 5px; background-repeat: no-repeat; }
 
 .switch { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; user-select: none; font-size: 13px; }
@@ -67,26 +68,30 @@ code, .mono { font-family: var(--mono); font-size: 12px; }
 .switch input:disabled { opacity: .5; cursor: default; }
 
 /* a segmented radio group: <div class="seg"><label class="on"><input type="radio" />…</label>… */
-.seg { display: inline-flex; gap: 2px; padding: 2px; border-radius: var(--radius-sm); background: var(--surface-2); }
-.seg label { position: relative; display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 14px;
-  border-radius: calc(var(--radius-sm) - 2px); font-size: 13px; color: var(--ink-2); cursor: pointer; white-space: nowrap; }
+.seg { display: inline-flex; gap: 0; padding: 0; border-radius: var(--radius-sm); background: transparent;
+  border: 1px solid var(--border-2); }
+.seg label { position: relative; display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px;
+  font-size: 12.5px; color: var(--ink-2); cursor: pointer; white-space: nowrap; }
+.seg label + label { border-left: 1px solid var(--border); }
 .seg input { position: absolute; opacity: 0; pointer-events: none; }
-.seg label.on { background: var(--surface); color: var(--ink-1); font-weight: 600; box-shadow: 0 0 0 1px var(--border-2); }
+.seg label.on { background: var(--surface-2); color: var(--ink-1); font-weight: 600; }
 .seg label:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 1px; }
 .seg label.na { color: var(--ink-3); cursor: default; }
 .seg small { font-size: 11px; color: var(--ink-3); font-weight: 400; }
 
 /* ---- surfaces --------------------------------------------------------------------------------------- */
-.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
-.card-h { display: flex; align-items: center; gap: 8px; padding: 10px 14px; min-height: 40px; }
+/* Cards are mostly layout hooks now: sections are separated by hairline rules, not boxes. A real floating
+   surface (the volume popup) re-adds surface, border and shadow in its own component. */
+.card { background: transparent; border: 0; border-radius: 0; }
+.card-h { display: flex; align-items: center; gap: 8px; padding: 8px 0; min-height: 38px; }
 .card-h h2 { font-size: 13px; font-weight: 600; }
 .card-h .sp { flex: 1; }
-.card-b { padding: 0 14px 14px; }
+.card-b { padding: 0 0 12px; }
 .sep { height: 1px; background: var(--border); border: 0; margin: 0; }
 
-/* status chip: tinted well + colored icon + ink label (never color alone) */
-.chip { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; border-radius: 11px;
-  font-size: 12px; color: var(--ink-2); background: var(--surface-2); white-space: nowrap; }
+/* status chip: small square-ish tag + colored icon + ink label (never color alone) */
+.chip { display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 6px; border-radius: 3px;
+  font-size: 11.5px; color: var(--ink-2); background: var(--surface-2); white-space: nowrap; }
 .chip.good { background: var(--good-soft); color: var(--ink-1); }
 .chip.good .ic { color: var(--good); }
 .chip.warning { background: var(--warning-soft); color: var(--ink-1); }

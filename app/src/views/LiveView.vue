@@ -151,7 +151,9 @@ onUnmounted(() => unlisten?.());
           </template>
         </Player>
 
-        <button class="btn sm" @click="diagnostics = !diagnostics">{{ diagnostics ? '收起运行详情' : '运行详情' }}</button>
+        <button class="btn ghost sm more" :aria-expanded="diagnostics" @click="diagnostics = !diagnostics">
+          <Icon name="down" :size="12" :class="{ open: diagnostics }" />{{ diagnostics ? '收起运行详情' : '运行详情' }}
+        </button>
         <div v-if="diagnostics" class="kpis">
           <Kpi :label="kpi.time.label" :value="kpi.time.value" :sub="kpi.time.sub" live />
           <Kpi label="字幕" :value="kpi.subs.value" unit="句" :sub="kpi.subs.sub" />
@@ -169,7 +171,7 @@ onUnmounted(() => unlisten?.());
         </section>
       </div>
 
-      <aside class="side card">
+      <aside class="side">
         <div class="tabs" role="tablist" aria-label="侧栏" @keydown="tabKey">
           <button id="live-tab-subs" role="tab" aria-controls="live-panel-subs" :aria-selected="tab === 'subs'"
                   :tabindex="tab === 'subs' ? 0 : -1" :class="{ on: tab === 'subs' }" @click="setTab('subs')">字幕 <span v-if="rows.length" class="num">{{ rows.length }}</span></button>
@@ -209,32 +211,41 @@ onUnmounted(() => unlisten?.());
 </template>
 
 <style scoped>
-.view { position: relative; height: 100%; display: flex; flex-direction: column; gap: var(--gap); padding: var(--gap); min-width: 0; }
+.view { position: relative; height: 100%; display: flex; flex-direction: column; gap: 12px; padding: 12px 22px 20px; min-width: 0; }
 .banners { display: flex; flex-direction: column; gap: 8px; }
-.body { flex: 1; min-height: 0; display: flex; gap: var(--gap); }
-.main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--gap); overflow-y: auto; }
+.body { flex: 1; min-height: 0; display: flex; gap: 18px; }
+.main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; }
 .main > * { flex-shrink: 0; }     /* the picture keeps 16:9; the column scrolls instead */
-.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 8px; }
-.side { width: 400px; flex-shrink: 0; display: flex; flex-direction: column; overflow: hidden; }
-.tabs { display: flex; align-items: center; gap: 2px; padding: 0 10px; border-bottom: 1px solid var(--border); min-height: 42px; }
-.tabs > button { height: 42px; padding: 0 10px; border: 0; border-bottom: 2px solid transparent; background: none;
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 0;
+  border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+.kpis > * + * { border-left: 1px solid var(--border); }
+.side { width: 400px; flex-shrink: 0; display: flex; flex-direction: column; overflow: hidden;
+  border-left: 1px solid var(--border); padding-left: 14px; }
+.tabs { display: flex; align-items: center; gap: 0; padding: 0; border-bottom: 1px solid var(--border); min-height: 38px; }
+.tabs > button { height: 38px; padding: 0 12px; border: 0; border-bottom: 2px solid transparent; background: none;
   font: inherit; color: var(--ink-2); cursor: pointer; margin-bottom: -1px; flex-shrink: 0; white-space: nowrap; }
+.tabs > button:first-child { padding-left: 2px; }
 .tabs > button.on { color: var(--ink-1); font-weight: 600; border-bottom-color: var(--accent); }
-.tabs > button span { color: var(--ink-3); font-weight: 400; margin-left: 2px; }
+.tabs > button span { color: var(--ink-3); font-weight: 400; margin-left: 3px; font-family: var(--mono); font-size: 11.5px; }
 .tabs .sp { flex: 1; }
-/* a block, not the chip's inline-flex: text-overflow only cuts text with "…" outside a flex container */
-.tabs .last { display: block; min-width: 0; line-height: 22px; overflow: hidden; text-overflow: ellipsis; }
-.pane { flex: 1; overflow-y: auto; padding: 14px; }
-.pane h4 { font-size: 12.5px; font-weight: 600; color: var(--ink-2); margin: 0 0 6px; }
-.chartcard { flex-shrink: 0; }
+/* a block, not a chip: text-overflow only cuts text with "…" outside a flex container */
+.tabs .last { display: block; min-width: 0; line-height: 22px; overflow: hidden; text-overflow: ellipsis;
+  background: transparent; height: auto; padding: 0; border-radius: 0; font-size: 11.5px; color: var(--ink-3); }
+.tabs .last.critical { color: var(--critical-text); background: transparent; }
+.pane { flex: 1; overflow-y: auto; padding: 12px 0 0; }
+.pane h4 { font-size: 12px; font-weight: 600; color: var(--ink-2); margin: 0 0 6px; }
+.chartcard { flex-shrink: 0; border-top: 1px solid var(--border); }
 .chartcard .card-h .muted { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .gap { margin: 12px 0; }
 .none { padding: 40px 24px; text-align: center; color: var(--ink-3); font-size: 13px; }
+.more { align-self: flex-start; padding: 0 2px; color: var(--ink-3); }
+.more .ic { transition: transform .15s; }
+.more .open { transform: rotate(180deg); }
 
 .idlehint { max-width: 520px; display: flex; flex-direction: column; align-items: center; gap: 10px; color: rgba(255, 255, 255, 0.85); }
-.idlehint h3 { font-size: 17px; font-weight: 600; color: #fff; }
+.idlehint h3 { font: 600 18px/1.3 var(--font-display); color: #fff; }
 .idlehint p { font-size: 13px; line-height: 1.6; }
-.idlehint .muted { color: rgba(255, 255, 255, 0.5); font-size: 12px; }
+.idlehint .muted { color: rgba(255, 255, 255, 0.55); font-size: 12px; }
 .idlehint .bad { color: var(--critical); }
 
 .drop { position: absolute; inset: 8px; z-index: 20; display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -242,6 +253,6 @@ onUnmounted(() => unlisten?.());
   color: var(--ink-1); font-size: 15px; pointer-events: none; }
 .drop .ic { color: var(--accent); }
 
-@media (max-width: 1150px) { .side { width: 340px; } }
-@media (min-width: 1600px) { .side { width: 460px; } }
+@media (max-width: 1150px) { .side { width: 330px; } }
+@media (min-width: 1600px) { .side { width: 450px; } }
 </style>

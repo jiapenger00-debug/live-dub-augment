@@ -23,24 +23,23 @@ const open = defineModel<boolean>("open", { default: false });
 </template>
 
 <style scoped>
-.fold { flex: none; overflow: hidden; }   /* in the page's scrolling column: never squeezed */
+.fold { flex: none; overflow: hidden; border-bottom: 1px solid var(--border); }
 .fh { font: inherit; }
-.fbtn { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 10px 14px; border: 0;
+.fbtn { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 54px; padding: 12px 0; border: 0;
   background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
 .fbtn:hover { background: var(--surface-2); }
-.fbtn:focus-visible { outline-offset: -2px; border-radius: var(--radius); }
-.si { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; background: var(--surface-2);
-  color: var(--ink-2); flex: none; }
-.open .si { background: var(--accent-soft); color: var(--accent); }
-.tt { font-size: 14px; font-weight: 600; white-space: nowrap; }
+.fbtn:focus-visible { outline-offset: -2px; border-radius: 2px; }
+.si { width: 20px; height: 20px; display: grid; place-items: center; color: var(--ink-3); flex: none; }
+.open .si { color: var(--accent); }
+.tt { font: 600 15px/1.25 var(--font-display); white-space: nowrap; }
 .sub { min-width: 0; flex: 1; font-size: 12.5px; color: var(--ink-3); overflow: hidden; text-overflow: ellipsis;
   white-space: nowrap; }
-.aside { display: flex; align-items: center; gap: 10px; margin-left: auto; flex: none; }
+.aside { display: flex; align-items: center; gap: 12px; margin-left: auto; flex: none; }
 .chev { color: var(--ink-3); flex: none; transition: transform .15s; }
 .open .chev { transform: rotate(180deg); }
-.fb { padding: 4px 14px 16px 54px; border-top: 1px solid var(--border); }
+.fb { padding: 0 0 18px 32px; border-top: 0; }
 @container (max-width: 640px) {
   .sub { display: none; }
-  .fb { padding-left: 14px; }
+  .fb { padding-left: 0; }
 }
 </style>

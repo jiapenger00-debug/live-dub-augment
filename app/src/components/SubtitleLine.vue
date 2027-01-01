@@ -88,15 +88,15 @@ function parts(text: string): { t: string; m: boolean }[] {
 </template>
 
 <style scoped>
-.line { position: relative; display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; column-gap: 14px;
-  padding: 10px 16px 10px 14px; border-left: 3px solid transparent; cursor: pointer; outline-offset: -2px; }
+.line { position: relative; display: grid; grid-template-columns: 62px minmax(0, 1fr) auto; column-gap: 12px;
+  padding: 9px 4px 9px 10px; border-left: 2px solid transparent; cursor: pointer; outline-offset: -2px; }
 .line:hover { background: var(--surface-2); }
 .line + .line { box-shadow: inset 0 1px 0 var(--border); }
-.t { display: flex; flex-direction: column; gap: 3px; padding-top: 2px; color: var(--ink-3); font-size: 12px; }
-.spk { align-self: flex-start; font-size: 11px; line-height: 18px; padding: 0 6px; border-radius: 4px;
-  background: var(--surface-2); color: var(--ink-2); white-space: nowrap; }
+.t { display: flex; flex-direction: column; gap: 3px; padding-top: 3px; color: var(--ink-3); font-size: 11.5px; }
+.t .num { font-family: var(--mono); }
+.spk { align-self: flex-start; font-size: 11px; line-height: 1.4; color: var(--ink-3); white-space: nowrap; }
 .zh { font-size: 15px; line-height: 1.55; color: var(--ink-1); word-break: break-word; }
-.en { margin-top: 2px; font-size: 12.5px; line-height: 1.45; color: var(--ink-3); word-break: break-word; }
+.en { margin-top: 2px; font-size: 12px; line-height: 1.45; color: var(--ink-3); word-break: break-word; }
 .st { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; padding-top: 3px; min-width: 96px;
   font-size: 12px; color: var(--ink-3); }
 .dub { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }

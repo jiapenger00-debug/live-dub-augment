@@ -444,7 +444,7 @@ video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: con
 .player.fs .bar { position: absolute; left: 0; right: 0; bottom: 0; opacity: 0; transition: opacity .2s; }
 .player.fs:hover .bar { opacity: 1; }
 .bar > * { flex-shrink: 0; }
-.time { min-width: 48px; text-align: center; font-size: 12px; color: var(--ink-2); }
+.time { min-width: 48px; text-align: center; font-family: var(--mono); font-size: 11.5px; color: var(--ink-2); }
 .scrub { position: relative; flex: 1; min-width: 60px; height: 24px; cursor: pointer; touch-action: none; }
 .track { position: absolute; left: 0; right: 0; top: 10px; height: 4px; border-radius: 2px; background: var(--surface-3); overflow: hidden; }
 .track .done { display: block; height: 100%; background: var(--accent); }
@@ -463,7 +463,8 @@ video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: con
 .subsel { margin-left: auto; width: auto; height: 26px; padding: 0 24px 0 8px; font-size: 12px; background-position: calc(100% - 13px) 11px, calc(100% - 8px) 11px; }
 .volwrap { position: relative; }
 .vol { position: absolute; right: 0; bottom: 38px; z-index: 5; display: flex; flex-direction: column; gap: 8px; padding: 10px 12px;
-  width: 200px; box-shadow: var(--shadow); }
+  width: 200px; background: var(--surface); border: 1px solid var(--border-2); border-radius: var(--radius-sm);
+  box-shadow: var(--shadow); }
 .vol label { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--ink-2); }
 .vol label span { width: 30px; }
 .vol input[type=range] { flex: 1; accent-color: var(--accent); }

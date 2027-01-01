@@ -351,15 +351,16 @@ onMounted(() => { checkEnv(); loadProviders(); loadYoutube(); });
 </template>
 
 <style scoped>
-.view { height: 100%; overflow-y: auto; padding: 20px 24px 28px; display: flex; flex-direction: column; gap: 10px;
-  container-type: inline-size; }
-.ph { display: flex; align-items: flex-end; gap: 16px; margin-bottom: 6px; }
+.view { height: 100%; overflow-y: auto; padding: 18px 28px 32px; display: flex; flex-direction: column; gap: 0;
+  container-type: inline-size; width: 100%; max-width: 1120px; margin: 0 auto; }
+.ph { display: flex; align-items: flex-end; gap: 16px; margin-bottom: 10px; padding-bottom: 14px;
+  border-bottom: 1px solid var(--border); }
 .ph > div { flex: 1; min-width: 0; }
-.ph h1 { font-size: 20px; font-weight: 600; }
-.ph p { margin-top: 4px; color: var(--ink-2); }
+.ph h1 { font: 600 22px/1.2 var(--font-display); }
+.ph p { margin-top: 5px; color: var(--ink-2); font-size: 12.5px; }
 
 /* header summary: where the part runs, then its state */
-.where { font-size: 12px; color: var(--ink-2); padding: 1px 8px; border: 1px solid var(--border-2); border-radius: 10px;
+.where { font-size: 12px; color: var(--ink-3);
   white-space: nowrap; max-width: 260px; overflow: hidden; text-overflow: ellipsis; }
 
 .what { color: var(--ink-2); margin-top: 10px; }
@@ -367,7 +368,7 @@ onMounted(() => { checkEnv(); loadProviders(); loadYoutube(); });
 .hint { font-size: 12px; line-height: 1.6; color: var(--ink-3); }
 .hint.gap { margin-top: 8px; }
 .gapt { margin-top: 10px; }
-.note { display: flex; align-items: center; gap: 8px; margin-top: 12px; padding: 7px 10px; border-radius: var(--radius-sm);
+.note { display: flex; align-items: center; gap: 8px; margin-top: 12px; padding: 7px 10px; border-radius: 3px;
   background: var(--accent-soft); font-size: 12.5px; }
 .note > .ic { color: var(--accent); flex: none; }
 .note.idle { background: var(--surface-2); max-width: 760px; }
@@ -380,7 +381,7 @@ onMounted(() => { checkEnv(); loadProviders(); loadYoutube(); });
 /* the models or interfaces of the chosen side: one row each, the picked one marked */
 .opts { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; max-width: 760px; }
 .opt { display: flex; flex-direction: column; gap: 6px; padding: 9px 12px; border: 1px solid var(--border);
-  border-radius: var(--radius-sm); }
+  border-radius: 3px; }
 .pick { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; align-items: center; column-gap: 10px; cursor: pointer; }
 .opt:hover { border-color: var(--border-2); }
 .opt.on { border-color: var(--accent); background: var(--accent-soft); }
@@ -405,7 +406,7 @@ label.opt { cursor: pointer; }
 .form .field { display: grid; grid-template-columns: 64px 1fr; align-items: center; gap: 8px; font-size: 12.5px; color: var(--ink-3); }
 .form .input { height: 30px; font-size: 12.5px; }
 /* the global .select is 36px tall; its arrow moves up with it */
-.form .select { height: 30px; font-size: 12.5px; background-position: calc(100% - 15px) 12px, calc(100% - 10px) 12px; }
+.form .select { height: 30px; font-size: 12.5px; background-position: calc(100% - 14px) 12px, calc(100% - 9px) 12px; }
 .acts { display: flex; align-items: center; gap: 8px; padding-top: 6px; }
 .tres { font-size: 12px; overflow-wrap: anywhere; }
 .site { margin-top: 14px; }

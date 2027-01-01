@@ -34,8 +34,8 @@ onUnmounted(disconnect);
 </template>
 
 <style scoped>
-.app { height: 100%; display: flex; }
-.main { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; }
-.stale { margin: 12px 24px 0; flex: none; }
+.app { height: 100%; display: flex; flex-direction: column; }
+.main { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.stale { margin: 10px 20px 0; flex: none; }
 .page { flex: 1; min-height: 0; }
 </style>

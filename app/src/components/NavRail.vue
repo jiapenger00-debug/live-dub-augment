@@ -7,11 +7,11 @@ import Icon from "./Icon.vue";
 export type View = "live" | "history" | "services" | "settings";
 const view = defineModel<View>({ required: true });
 
-const items: { id: View; label: string; icon: string }[] = [
-  { id: "live", label: "观看", icon: "live" },
-  { id: "history", label: "历史", icon: "history" },
-  { id: "services", label: "环境", icon: "services" },
-  { id: "settings", label: "设置", icon: "sliders" },
+const items: { id: View; label: string }[] = [
+  { id: "live", label: "观看" },
+  { id: "history", label: "历史" },
+  { id: "services", label: "环境" },
+  { id: "settings", label: "设置" },
 ];
 
 const gpu = computed(() => live.status?.gpu ?? {});
@@ -19,74 +19,79 @@ const gpuPct = computed(() => gpu.value.total_mb ? Math.min(100, (100 * (gpu.val
 const svcTrouble = computed(() => Object.values(live.status?.services ?? {}).some((s) => s.error) ||
   (live.doctor !== null && !live.doctor.ok));
 const starting = computed(() => ["starting", "stopping"].includes(session.value?.state ?? ""));
-/** the state dot's meaning, also said in words for screen readers */
-function badgeText(id: View) {
-  if (id === "live") return onAir.value ? "，正在翻译" : starting.value ? "，正在准备" : "";
-  if (id === "services" && svcTrouble.value) return "，有缺失组件或服务出错";
+
+/** the state text beside a nav label, also used for the button's accessible name */
+function stateLabel(id: View) {
+  if (id === "live") return onAir.value ? "翻译中" : starting.value ? "准备中" : "";
+  if (id === "services" && svcTrouble.value) return "需处理";
   return "";
+}
+function badgeText(id: View) {
+  const s = stateLabel(id);
+  if (id === "live") return s ? `，正在${s === "准备中" ? "准备" : "翻译"}` : "";
+  return s ? `，${s}` : "";
 }
 </script>
 
 <template>
-  <nav class="rail">
-    <div class="mark" title="声影同传 · 外语直播实时翻译">
-      <img src="/logo.svg" width="36" height="36" alt="声影同传" />
+  <header class="topbar">
+    <div class="brand" title="声影同传 · 外语直播实时翻译">
+      <img src="/logo.svg" width="26" height="26" alt="声影同传" />
+      <span class="name">声影同传</span>
+      <span class="tag mono">live-dub</span>
     </div>
-
-    <button v-for="it in items" :key="it.id" class="item" :class="{ on: view === it.id }"
-            :aria-current="view === it.id ? 'page' : undefined" :aria-label="it.label + badgeText(it.id)"
-            @click="view = it.id">
-      <span class="ico">
-        <Icon :name="it.icon" :size="20" />
-        <i v-if="it.id === 'live' && onAir" class="badge air" title="正在翻译" />
-        <i v-else-if="it.id === 'live' && starting" class="badge busy" />
-        <i v-else-if="it.id === 'services' && svcTrouble" class="badge bad" title="环境缺少组件，或有服务出错" />
-      </span>
-      <span class="lbl">{{ it.label }}</span>
-    </button>
-
-    <div class="sp" />
-
+    <nav class="nav" aria-label="主导航">
+      <button v-for="it in items" :key="it.id" class="item" :class="{ on: view === it.id }"
+              :aria-current="view === it.id ? 'page' : undefined" :aria-label="it.label + badgeText(it.id)"
+              @click="view = it.id">
+        {{ it.label }}
+        <span v-if="stateLabel(it.id)" class="state" :class="{ air: it.id === 'live' && onAir, busy: it.id === 'live' && !onAir, bad: it.id === 'services' }">
+          <i v-if="it.id === 'live' && onAir" />{{ stateLabel(it.id) }}
+        </span>
+      </button>
+    </nav>
+    <span class="sp" />
     <div v-if="gpu.total_mb" class="gpu" :title="`显存 ${gb(gpu.used_mb)} / ${gb(gpu.total_mb)} GB · GPU 占用 ${gpu.util ?? '—'}%`">
       <span class="lbl">显存</span>
       <span class="bar"><i :style="{ width: gpuPct + '%' }" /></span>
-      <span class="val num">{{ gb(gpu.used_mb) }}G</span>
+      <span class="val num">{{ gb(gpu.used_mb) }}/{{ gb(gpu.total_mb) }} GB</span>
     </div>
-
     <div class="link" :class="{ off: !live.link }" :title="live.link ? '已连接后端 127.0.0.1:8090' : '无法连接后端 127.0.0.1:8090'">
-      <Icon :name="live.link ? 'plug' : 'alert'" :size="14" />
+      <Icon :name="live.link ? 'plug' : 'alert'" :size="13" />
       <span>{{ live.link ? "已连接" : "未连接" }}</span>
     </div>
-  </nav>
+  </header>
 </template>
 
 <style scoped>
-.rail { width: 72px; flex-shrink: 0; display: flex; flex-direction: column; align-items: center; gap: 4px;
-  padding: 14px 0 10px; border-right: 1px solid var(--border); background: var(--plane); }
-.mark { width: 36px; height: 36px; margin-bottom: 14px; }
-.mark img { display: block; }
-.item { width: 60px; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 7px 0 6px;
-  border: 0; border-radius: 8px; background: transparent; color: var(--ink-2); cursor: pointer; font: inherit; }
-.item:hover { background: var(--surface-2); color: var(--ink-1); }
-.item.on { background: var(--accent-soft); color: var(--accent); }
-.item.on .lbl { color: var(--ink-1); font-weight: 600; }
-.ico { position: relative; display: grid; place-items: center; width: 24px; height: 24px; }
-.lbl { font-size: 11.5px; line-height: 1.2; }
-/* unslop-anything-ignore status-dot: a real state indicator, named by the button's aria-label and its title */
-.badge { position: absolute; top: -1px; right: -3px; width: 9px; height: 9px; border-radius: 50%;
-  border: 2px solid var(--plane); }
-/* unslop-anything-ignore decorative-pulse: the pulse means the session is on air, not decoration */
-.badge.air { background: var(--onair); animation: pulse 1.6s ease-in-out infinite; }
-.badge.busy { background: var(--warning); }
-.badge.bad { background: var(--critical); }
+.topbar { height: 48px; flex: none; display: flex; align-items: stretch; gap: 4px; padding: 0 16px;
+  border-bottom: 1px solid var(--border); background: var(--plane); }
+.brand { display: flex; align-items: center; gap: 8px; padding-right: 18px; margin-right: 10px;
+  border-right: 1px solid var(--border); }
+.brand img { display: block; width: 26px; height: 26px; }
+.name { font: 600 14px/1 var(--font-display); letter-spacing: .01em; white-space: nowrap; }
+.tag { font-size: 10.5px; color: var(--ink-3); letter-spacing: .02em; }
+.nav { display: flex; align-items: stretch; }
+.item { position: relative; display: inline-flex; align-items: center; gap: 6px; height: 100%; padding: 0 13px;
+  border: 0; background: transparent; color: var(--ink-2); font: inherit; cursor: pointer; white-space: nowrap; }
+.item:hover { color: var(--ink-1); background: var(--surface-2); }
+.item.on { color: var(--ink-1); }
+.item.on::after { content: ""; position: absolute; left: 13px; right: 13px; bottom: 0; height: 2px; background: var(--accent); }
+.state { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; line-height: 1; padding: 3px 5px;
+  border-radius: 2px; font-weight: 500; }
+.state.air { background: var(--onair); color: #fff; }
+.state.busy { background: var(--warning-soft); color: var(--warning); }
+.state.bad { background: var(--critical-soft); color: var(--critical-text); }
+/* unslop-anything-ignore status-dot, decorative-pulse: the dot sits in the 翻译中 tag */
+.state i { width: 5px; height: 5px; border-radius: 50%; background: #fff; animation: pulse 1.6s ease-in-out infinite; }
 .sp { flex: 1; }
-.gpu { width: 56px; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 0; }
-.gpu .lbl { color: var(--ink-3); font-size: 11px; }
-.gpu .bar { width: 40px; height: 4px; border-radius: 2px; background: var(--surface-3); overflow: hidden; }
-.gpu .bar i { display: block; height: 100%; background: var(--ink-2); border-radius: 2px; }
-.gpu .val { font-size: 11px; color: var(--ink-2); }
-.link { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11px; color: var(--ink-3);
-  padding: 4px 0 6px; }
+.gpu { display: flex; align-items: center; gap: 8px; padding: 0 14px; border-left: 1px solid var(--border); }
+.gpu .lbl { font-size: 11px; color: var(--ink-3); }
+.gpu .bar { width: 44px; height: 3px; background: var(--surface-3); overflow: hidden; }
+.gpu .bar i { display: block; height: 100%; background: var(--ink-2); }
+.gpu .val { font-size: 11.5px; color: var(--ink-2); }
+.link { display: inline-flex; align-items: center; gap: 5px; padding: 0 0 0 14px; border-left: 1px solid var(--border);
+  font-size: 11.5px; color: var(--ink-3); }
 .link .ic { color: var(--good); }
 .link.off { color: var(--ink-1); }
 .link.off .ic { color: var(--critical); }

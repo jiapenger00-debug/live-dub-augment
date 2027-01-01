@@ -155,13 +155,13 @@ const STATE = { starting: "准备中", running: "翻译中", stopping: "停止�
 </template>
 
 <style scoped>
-.bar { display: flex; align-items: center; gap: 16px; padding: 12px 14px; flex-wrap: wrap; }
-.bar.idle { flex-direction: column; align-items: stretch; gap: 10px; }
-.bar.running { border-color: color-mix(in srgb, var(--onair) 35%, var(--border)); }
+.bar { display: flex; align-items: center; gap: 14px; padding: 0 0 12px; flex-wrap: wrap; border-bottom: 1px solid var(--border); }
+.bar.idle { flex-direction: column; align-items: stretch; gap: 9px; }
+.bar.running { border-bottom-color: color-mix(in srgb, var(--onair) 45%, var(--border)); }
 .row1 { display: flex; gap: 8px; }
 .srcbox { flex: 1; position: relative; display: flex; align-items: center; }
 .srcbox .ic { position: absolute; left: 11px; color: var(--ink-3); pointer-events: none; }
-.srcbox .input { height: 40px; padding-left: 34px; font-size: 14px; }
+.srcbox .input { height: 40px; padding-left: 34px; font-size: 14px; background: var(--surface); }
 .row1 > .btn { height: 40px; }
 .go { min-width: 104px; }
 .row2 { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; font-size: 12.5px; color: var(--ink-2); }
@@ -171,19 +171,19 @@ const STATE = { starting: "准备中", running: "翻译中", stopping: "停止�
 .stepper .input { width: 46px; height: 28px; text-align: center; padding: 0 2px; -moz-appearance: textfield; }
 .stepper .input::-webkit-inner-spin-button, .stepper .input::-webkit-outer-spin-button { -webkit-appearance: none; }
 .switch { font-size: 12.5px; color: var(--ink-1); }
-.hint { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; font-size: 12px; color: var(--ink-3); min-height: 24px; }
+.hint { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; font-size: 12px; color: var(--ink-3); min-height: 22px; }
 .hint > span { display: inline-flex; align-items: center; gap: 5px; }
 .hint .chip .btn { height: 20px; margin-left: 4px; font-size: 11.5px; }
 
-.tally { display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 12px; border-radius: 15px;
-  font-weight: 600; font-size: 13px; background: var(--surface-2); color: var(--ink-1); flex-shrink: 0; }
+.tally { display: inline-flex; align-items: center; gap: 7px; height: 26px; padding: 0 9px; border-radius: 3px;
+  font-weight: 600; font-size: 12.5px; background: var(--surface-2); color: var(--ink-1); flex-shrink: 0; }
 .tally.running { background: var(--onair); color: #fff; }
 /* unslop-anything-ignore status-dot, decorative-pulse: the dot has the 翻译中 label beside it */
-.tally .dot { width: 8px; height: 8px; border-radius: 50%; background: #fff; animation: pulse 1.6s ease-in-out infinite; }
+.tally .dot { width: 7px; height: 7px; border-radius: 50%; background: #fff; animation: pulse 1.6s ease-in-out infinite; }
 .tally .ic { color: var(--accent); }
 .what { flex: 1; min-width: 0; }
-.title { font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.meta { margin-top: 3px; font-size: 12px; color: var(--ink-2); display: flex; flex-wrap: wrap; gap: 6px; white-space: nowrap; }
+.title { font: 600 15px/1.35 var(--font-display); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.meta { margin-top: 3px; font-size: 12px; color: var(--ink-2); display: flex; flex-wrap: wrap; gap: 4px 10px; white-space: nowrap; }
 .meta i { font-style: normal; color: var(--ink-3); }
 .steptext { display: inline-flex; align-items: center; gap: 2px; color: var(--ink-1); }
 .stop { min-width: 104px; }
