@@ -253,6 +253,6 @@ onUnmounted(() => unlisten?.());
   color: var(--ink-1); font-size: 15px; pointer-events: none; }
 .drop .ic { color: var(--accent); }
 
-@media (max-width: 1150px) { .side { width: 330px; } }
+@media (max-width: 1150px) { .side { width: 330px; } .tabs .last { display: none; } }
 @media (min-width: 1600px) { .side { width: 450px; } }
 </style>

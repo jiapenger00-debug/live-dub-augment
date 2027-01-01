@@ -236,6 +236,8 @@ const STATE: Record<string, string> = { starting: "准备中", running: "翻译�
 
 <style scoped>
 .history-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 0 0 12px; }
+.history-actions .muted { font-size: 12px; }
+.history-actions .btn.danger { margin-left: auto; }
 /* the global .select is a full-width form field; here it sits in the button row at the buttons' height */
 .history-actions .select { width: auto; height: 32px; background-position: calc(100% - 14px) 13px, calc(100% - 9px) 13px; }
 .replay { padding: 0 0 12px; max-height: 55vh; overflow-y: auto; flex-shrink: 0; }

@@ -38,7 +38,6 @@ function badgeText(id: View) {
     <div class="brand" title="声影同传 · 外语直播实时翻译">
       <img src="/logo.svg" width="26" height="26" alt="声影同传" />
       <span class="name">声影同传</span>
-      <span class="tag mono">live-dub</span>
     </div>
     <nav class="nav" aria-label="主导航">
       <button v-for="it in items" :key="it.id" class="item" :class="{ on: view === it.id }"
@@ -70,7 +69,6 @@ function badgeText(id: View) {
   border-right: 1px solid var(--border); }
 .brand img { display: block; width: 26px; height: 26px; }
 .name { font: 600 14px/1 var(--font-display); letter-spacing: .01em; white-space: nowrap; }
-.tag { font-size: 10.5px; color: var(--ink-3); letter-spacing: .02em; }
 .nav { display: flex; align-items: stretch; }
 .item { position: relative; display: inline-flex; align-items: center; gap: 6px; height: 100%; padding: 0 13px;
   border: 0; background: transparent; color: var(--ink-2); font: inherit; cursor: pointer; white-space: nowrap; }
