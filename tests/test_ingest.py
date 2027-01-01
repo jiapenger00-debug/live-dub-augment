@@ -34,23 +34,37 @@ BOT_CHECK = ("ERROR: [youtube] QB5BNdBFujE: Sign in to confirm you’re not a bo
              "cookies  for tips on effectively exporting YouTube cookies")
 
 
-def test_fetch_title_uses_yt_dlp_title(monkeypatch):
+def test_fetch_link_meta_reads_title_and_thumbnail(tmp_path, monkeypatch):
     seen = {}
 
     def run(cmd, **kw):
         seen["cmd"] = cmd
+        (tmp_path / "thumb.webp").write_bytes(b"img")
         return ingest.subprocess.CompletedProcess(cmd, 0, stdout="真正的视频标题\n", stderr="")
 
     monkeypatch.setattr(ingest.subprocess, "run", run)
-    assert ingest.fetch_title("https://www.youtube.com/watch?v=x", None) == "真正的视频标题"
-    assert "--print" in seen["cmd"] and "--skip-download" in seen["cmd"]
+    title, thumb = ingest.fetch_link_meta("https://www.youtube.com/watch?v=x", None, None, tmp_path)
+    assert title == "真正的视频标题" and thumb == tmp_path / "thumb.webp"
+    assert "--print" in seen["cmd"] and "--write-thumbnail" in seen["cmd"] and "--no-simulate" in seen["cmd"]
 
 
-def test_fetch_title_is_none_for_local_paths_and_failed_reads(monkeypatch):
-    assert ingest.fetch_title("C:/video.mp4", None) is None
+def test_fetch_link_meta_is_none_without_a_link(monkeypatch):
+    assert ingest.fetch_link_meta("C:/video.mp4", None, None) == (None, None)
     done = ingest.subprocess.CompletedProcess([], 1, stdout="", stderr="ERROR")
     monkeypatch.setattr(ingest.subprocess, "run", lambda *a, **k: done)
-    assert ingest.fetch_title("https://youtu.be/x", None) is None
+    assert ingest.fetch_link_meta("https://youtu.be/x", None, None) == (None, None)
+
+
+def test_fetch_local_thumbnail_grabs_a_frame(tmp_path, monkeypatch):
+    src = tmp_path / "v.mp4"
+    src.write_bytes(b"x")
+
+    def run(cmd, **kw):
+        (tmp_path / "thumb.jpg").write_bytes(b"img")
+        return ingest.subprocess.CompletedProcess(cmd, 0, stdout="", stderr="")
+
+    monkeypatch.setattr(ingest.subprocess, "run", run)
+    assert ingest.fetch_local_thumbnail(src, tmp_path) == tmp_path / "thumb.jpg"
 
 
 def test_resolve_failure_keeps_the_reason(monkeypatch):

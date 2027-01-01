@@ -18,6 +18,7 @@ export interface Session {
   obs?: boolean; obs_url?: string | null;   // the optional OBS output (MediaMTX)
   storage_bytes?: number;
   cache_bytes?: number;                     // video chunks and dub clips (older backends leave it out)
+  thumb?: boolean;                          // a saved thumbnail at /api/sessions/{name}/thumb
   media?: string | null;                    // retained video only
   created: number; started?: number; ended?: number; log: [number, string][];
 }
@@ -100,7 +101,7 @@ export interface StartOpts { preset: string; src: string; delay: number; dub: bo
 
 export interface SessionSummary {
   name: string; title: string; state: SessionState; created: number; started?: number | null;
-  ended?: number | null; delay_s: number; dub: boolean;
+  ended?: number | null; delay_s: number; dub: boolean; thumb?: boolean;
 }
 
 /** one line of events.jsonl: the subtitle, then the same pt0 again once its dub clip exists (dub = the clip's path,

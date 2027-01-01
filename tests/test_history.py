@@ -49,13 +49,22 @@ def _runs(root, names):
 def test_a_link_session_takes_the_parsed_title(run, monkeypatch):
     import asyncio
 
-    monkeypatch.setattr(session.ingest, "fetch_title", lambda *a, **k: "真正的视频标题")
+    monkeypatch.setattr(session.ingest, "fetch_link_meta", lambda *a, **k: ("真正的视频标题", None))
     current = session.Session(None)
     src = "https://www.youtube.com/watch?v=x"
     current.dir, current.info = run, {"name": run.name, "title": src, "src": src, "state": "starting", "log": []}
-    asyncio.run(current._pick_title({"src": src, "cookies": None}))
+    asyncio.run(current._pick_meta({"src": src, "cookies": None}))
     assert current.info["title"] == "真正的视频标题"
     assert json.loads((run / "run.json").read_text(encoding="utf-8"))["title"] == "真正的视频标题"
+
+
+def test_a_run_thumbnail_is_listed_and_served_path(run, monkeypatch):
+    assert session.thumb_file(run.name) is None
+    assert session.run_detail(run.name)["info"]["thumb"] is False
+    (run / "thumb.webp").write_bytes(b"img")
+    assert session.thumb_file(run.name) == run / "thumb.webp"
+    assert session.run_detail(run.name)["info"]["thumb"] is True
+    assert session.thumb_file("../other") is None
 
 
 def test_prune_keeps_media_of_newest_runs(run):

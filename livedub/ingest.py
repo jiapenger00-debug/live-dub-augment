@@ -121,21 +121,46 @@ def resolve(src, cookies, max_h=1080, cookies_from_browser=None):
     return urls[0], "True" in lines
 
 
-def fetch_title(src, cookies=None, cookies_from_browser=None, timeout=30):
-    """The link's own title from yt-dlp, or None when it cannot be read (the run then keeps the URL as its title)."""
+def fetch_link_meta(src, cookies=None, cookies_from_browser=None, out_dir=None, timeout=60):
+    """A link's title and a copy of its thumbnail in out_dir (thumb.<ext>), read by one yt-dlp run.
+    Returns (title or None, thumbnail path or None): both may be None when the link cannot be read."""
     if not src.startswith("http"):
+        return None, None
+    out = Path(out_dir) if out_dir else None
+    if out:
+        out.mkdir(parents=True, exist_ok=True)
+        for old in out.glob("thumb.*"):
+            old.unlink(missing_ok=True)
+    cmd = yt_dlp_argv(cookies, cookies_from_browser) + [
+        "--skip-download", "--no-playlist", "--no-simulate", "--write-thumbnail"]
+    if out:
+        cmd += ["-o", str(out / "thumb")]
+    cmd += ["--print", "title", src]
+    try:
+        r = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout)
+    except Exception:
+        return None, None
+    title = next((x.strip() for x in r.stdout.splitlines() if x.strip()), None)
+    thumb = None
+    if out:
+        found = [p for p in sorted(out.glob("thumb.*")) if p.is_file() and p.stat().st_size > 0]
+        thumb = found[0] if found else None
+    return (title[:200] if title else None), thumb
+
+
+def fetch_local_thumbnail(src, out_dir, timeout=30):
+    """Grab one frame of a local video (or a segment of it) as the run's thumbnail."""
+    p = Path(src)
+    if not p.is_file():
         return None
-    cmd = yt_dlp_argv(cookies, cookies_from_browser) + ["--skip-download", "--print", "title", src]
+    out = Path(out_dir) / "thumb.jpg"
+    cmd = [settings.ffmpeg(), "-hide_banner", "-loglevel", "error", "-y", "-ss", "1", "-i", str(p),
+           "-frames:v", "1", "-vf", "scale=320:-2", "-q:v", "4", str(out)]
     try:
         r = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout)
     except Exception:
         return None
-    if r.returncode != 0:
-        return None
-    for line in r.stdout.splitlines():
-        if line.strip():
-            return line.strip()[:200]
-    return None
+    return out if r.returncode == 0 and out.is_file() and out.stat().st_size > 0 else None
 
 
 def fetch_subtitles(src, cookies, cookies_from_browser, out_dir, timeout=90):

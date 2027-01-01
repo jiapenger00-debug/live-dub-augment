@@ -468,10 +468,21 @@ async def sessions():
     for rj in sorted(sess.RUNS.glob("*/run.json"), reverse=True)[:50] if sess.RUNS.exists() else []:
         try:
             i = json.loads(rj.read_text(encoding="utf-8"))
-            out.append({k: i.get(k) for k in ("name", "title", "state", "created", "started", "ended", "delay_s", "dub")})
+            item = {k: i.get(k) for k in ("name", "title", "state", "created", "started", "ended", "delay_s", "dub")}
+            item["thumb"] = sess.thumb_file(rj.parent.name) is not None
+            out.append(item)
         except Exception:
             pass
     return out
+
+
+@app.get("/api/sessions/{name}/thumb")
+async def session_thumb(name: str):
+    p = await asyncio.to_thread(sess.thumb_file, name)
+    if p is None:
+        raise HTTPException(404, "这一场没有缩略图")
+    type = {".webp": "image/webp", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png"}.get(p.suffix.lower())
+    return FileResponse(p, media_type=type)
 
 
 @app.get("/api/sessions/{name}")

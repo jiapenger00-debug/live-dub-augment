@@ -44,6 +44,8 @@ const p0 = computed(() => d.value?.anchor?.p0 ?? rows.value[0]?.pt0);
 const airBase = computed(() => (d.value?.anchor ? d.value.anchor.T0 + d.value.anchor.delay - d.value.anchor.p0 : undefined));
 
 const q = ref("");
+const broken = ref<Record<string, boolean>>({});
+const thumbUrl = (name: string) => `${BASE}/api/sessions/${encodeURIComponent(name)}/thumb`;
 const exportLanguage = ref("both");
 const replay = ref(false);
 const confirm = ref<"cache" | "delete" | null>(null);
@@ -132,13 +134,18 @@ const STATE: Record<string, string> = { starting: "准备中", running: "翻译�
           <div class="day">{{ g.day }}</div>
           <button v-for="s in g.items" :key="s.name" class="item" :class="{ on: history.selected === s.name }"
                   :aria-current="history.selected === s.name ? 'true' : undefined" @click="select(s.name)">
-            <span class="time num">{{ hm(s.created) }}</span>
+            <span class="thumb">
+              <img v-if="s.thumb && !broken[s.name]" :src="thumbUrl(s.name)" alt="" loading="lazy"
+                   @error="broken[s.name] = true" />
+              <Icon v-else name="film" :size="15" />
+            </span>
             <span class="name" :title="s.title">{{ s.title }}</span>
             <span class="meta">
+              <span class="time num">{{ hm(s.created) }}</span>
               <template v-if="s.state === 'running'"><i class="air" />翻译中</template>
               <template v-else-if="s.state === 'failed'"><Icon name="error" :size="12" class="bad" />启动失败</template>
               <template v-else>{{ lasted(s) || STATE[s.state] }}</template>
-              · 延时 {{ s.delay_s }} 秒 · {{ s.dub ? "配音" : "仅字幕" }}
+              <span>· 延时 {{ s.delay_s }} 秒 · {{ s.dub ? "配音" : "仅字幕" }}</span>
             </span>
           </button>
         </template>
@@ -169,6 +176,8 @@ const STATE: Record<string, string> = { starting: "准备中", running: "翻译�
           </div>
           <span v-if="info.state === 'failed'" class="chip critical"><Icon name="error" :size="12" />启动失败</span>
           <span v-else-if="info.state === 'running'" class="chip"><i class="air" />翻译中</span>
+          <img v-if="info.thumb && !broken[info.name]" class="cover" :src="thumbUrl(info.name)" alt=""
+               @error="broken[info.name] = true" />
         </header>
         <div class="history-actions">
           <button v-if="retained" class="btn primary" @click="replay = !replay">{{ replay ? '收起播放器' : resumable ? '继续观看' : '回放视频' }}</button>
@@ -249,13 +258,17 @@ const STATE: Record<string, string> = { starting: "准备中", running: "翻译�
 .scroll { flex: 1; overflow-y: auto; padding: 2px 0 12px; }
 .day { position: sticky; top: -1px; z-index: 1; padding: 12px 4px 4px; font-size: 11.5px; font-weight: 600; color: var(--ink-3);
   background: var(--plane); }
-.item { width: 100%; display: grid; grid-template-columns: 42px minmax(0, 1fr); column-gap: 8px; row-gap: 1px; text-align: left;
-  padding: 8px 8px 8px 10px; border: 0; border-radius: 0; background: transparent; color: var(--ink-1); font: inherit; cursor: pointer; }
+.item { width: 100%; display: grid; grid-template-columns: 75px minmax(0, 1fr); column-gap: 10px; row-gap: 2px;
+  align-items: start; text-align: left; padding: 8px 8px 8px 10px; border: 0; border-radius: 0; background: transparent;
+  color: var(--ink-1); font: inherit; cursor: pointer; }
 .item:hover { background: var(--surface-2); }
 .item.on { background: var(--surface-2); box-shadow: inset 2px 0 0 var(--accent); }
-.time { grid-row: span 2; color: var(--ink-2); font-family: var(--mono); font-size: 11.5px; padding-top: 2px; }
-.name { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.meta { display: flex; align-items: center; gap: 4px; font-size: 11.5px; color: var(--ink-3); white-space: nowrap; }
+.thumb { grid-row: span 2; width: 75px; height: 42px; display: grid; place-items: center; overflow: hidden;
+  background: var(--surface-2); border: 1px solid var(--border); color: var(--ink-3); }
+.thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.time { color: var(--ink-2); font-family: var(--mono); font-size: 11.5px; }
+.name { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-top: 1px; }
+.meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0 4px; font-size: 11.5px; color: var(--ink-3); min-width: 0; }
 .bad { color: var(--critical-text); }
 /* unslop-anything-ignore status-dot: the dot sits beside the 翻译中 label */
 .air { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--onair); }
@@ -267,6 +280,7 @@ const STATE: Record<string, string> = { starting: "准备中", running: "翻译�
 .placeholder .first { display: grid; justify-items: center; gap: 14px; max-width: 340px; text-align: center; line-height: 1.6; }
 .dh { display: flex; align-items: flex-start; gap: 12px; padding: 2px 0 10px; }
 .dt { flex: 1; min-width: 0; }
+.dh .cover { flex: none; width: 148px; aspect-ratio: 16 / 9; object-fit: cover; border: 1px solid var(--border); }
 .dh h1 { font: 600 19px/1.35 var(--font-display); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dh .meta { margin-top: 4px; font-size: 12px; color: var(--ink-2); white-space: normal;
   display: flex; flex-wrap: wrap; column-gap: 12px; row-gap: 2px; }

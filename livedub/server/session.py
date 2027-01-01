@@ -195,6 +195,16 @@ def read_anchor(d: Path) -> dict | None:
         return None
 
 
+def thumb_file(name: str) -> Path | None:
+    """The run's thumbnail file (thumb.<ext>), when one was saved."""
+    if not re.fullmatch(NAME_RE, name):
+        return None
+    try:
+        return next((p for p in sorted((RUNS / name).glob("thumb.*")) if p.is_file() and p.stat().st_size > 0), None)
+    except OSError:
+        return None
+
+
 def run_detail(name: str) -> dict | None:
     """One past (or the current) session for the history page: run.json, its subtitles (the last line per pt0, i.e.
     with the dub once it exists), the timing records and the anchor."""
@@ -207,6 +217,7 @@ def run_detail(name: str) -> dict | None:
         return None
     info.pop("pids", None)
     info["media"] = f"/api/sessions/{name}/media/index.m3u8" if any((d / "buf").glob("seg_*.ts")) else None
+    info["thumb"] = thumb_file(name) is not None
     sizes = [(p.relative_to(d).parts[0], p.stat().st_size) for p in d.rglob("*") if p.is_file()]
     info["storage_bytes"] = sum(n for _, n in sizes)
     info["cache_bytes"] = sum(n for top, n in sizes if top in MEDIA)   # what 清理缓存 would free
@@ -556,22 +567,27 @@ class Session:
         else:
             self.step("没有自带字幕，改用语音识别")
 
-    async def _pick_title(self, cfg: dict):
-        """Replace a link's raw URL with the title yt-dlp reads from it (the history entry and the page header show it)."""
+    async def _pick_meta(self, cfg: dict):
+        """A link's parsed title and thumbnail, or a local video's first-frame thumbnail, for the history list."""
         src = str(cfg.get("src", ""))
-        if not src.startswith("http") or not self.info or self.info.get("title") != src:
+        if not self.info:
             return
-        title = await asyncio.to_thread(ingest.fetch_title, src, cfg.get("cookies"), cfg.get("cookies_from_browser"))
-        if title and self.info.get("title") == src:
-            self.info["title"] = title
-            self.step(f"视频标题：{title}")
+        if src.startswith("http"):
+            want_title = self.info.get("title") == src
+            title, _ = await asyncio.to_thread(ingest.fetch_link_meta, src, cfg.get("cookies"),
+                                                cfg.get("cookies_from_browser"), str(self.dir))
+            if want_title and title:
+                self.info["title"] = title
+                self.step(f"视频标题：{title}")
+        else:
+            await asyncio.to_thread(ingest.fetch_local_thumbnail, src, str(self.dir))
 
     async def _start(self, cfg: dict):
         try:
             if str(cfg.get("src", "")).startswith("http"):
                 # sync YouTube cookies (starting the dedicated Chrome only for a YouTube link) before fetching
                 await asyncio.to_thread(youtube_auth.ensure, str(cfg.get("src", "")))
-            await asyncio.gather(self._pick_title(cfg), self._pick_subtitle(cfg), self._ensure_services(cfg))
+            await asyncio.gather(self._pick_meta(cfg), self._pick_subtitle(cfg), self._ensure_services(cfg))
             if self.info["state"] != "starting":
                 return
             await asyncio.to_thread(self._launch, cfg)
